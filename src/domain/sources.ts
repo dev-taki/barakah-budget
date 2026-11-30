@@ -2,7 +2,7 @@ export type QuestionKey = 'halal' | 'risk' | 'hardship' | 'want' | 'excess' | 'a
 
 export type QuestionSource = {
   i18nKey: string;
-  citation: string;
+  citation?: string;
   url?: string;
   isOwnRule?: boolean;
 };
@@ -10,7 +10,7 @@ export type QuestionSource = {
 export const QUESTION_SOURCES: Record<QuestionKey, QuestionSource> = {
   halal: {
     i18nKey: 'classify.source.halal',
-    citation: 'al-Ghazali, al-Mustasfa — the five essentials',
+    citation: "Qur'an 2:168 — eat of what is lawful and good on earth",
   },
   risk: {
     i18nKey: 'classify.source.risk',
@@ -24,9 +24,8 @@ export const QUESTION_SOURCES: Record<QuestionKey, QuestionSource> = {
   },
   want: {
     i18nKey: 'classify.source.want',
-    citation:
-      'Musadik et al., "Maqasid Syariah in Islamic Consumption", IJBE 2(4), 2020',
-    url: 'https://repo.uum.edu.my/id/eprint/31430/',
+    citation: 'al-Shatibi, al-Muwafaqat — the three tiers',
+    url: 'https://islam.wiki/books/al-muwafaqat-shatibi/3',
   },
   excess: {
     i18nKey: 'classify.source.excess',
@@ -34,7 +33,6 @@ export const QUESTION_SOURCES: Record<QuestionKey, QuestionSource> = {
   },
   affordTwice: {
     i18nKey: 'classify.source.affordTwice',
-    citation: '',
     isOwnRule: true,
   },
   order: {

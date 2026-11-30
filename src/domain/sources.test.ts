@@ -9,11 +9,12 @@ describe('QUESTION_SOURCES', () => {
   });
   it('marks affordTwice as the app’s own rule with no citation', () => {
     expect(QUESTION_SOURCES.affordTwice.isOwnRule).toBe(true);
-    expect(QUESTION_SOURCES.affordTwice.citation).toBe('');
+    expect(QUESTION_SOURCES.affordTwice.citation).toBeUndefined();
+    expect(QUESTION_SOURCES.halal.citation).toContain('2:168');
   });
   it('cites every other entry', () => {
     for (const [k, v] of Object.entries(QUESTION_SOURCES)) {
-      if (k !== 'affordTwice') expect(v.citation.length).toBeGreaterThan(0);
+      if (k !== 'affordTwice') expect(v.citation?.length).toBeGreaterThan(0);
     }
   });
 });
