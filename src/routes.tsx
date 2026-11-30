@@ -4,11 +4,11 @@ import SignIn from '@/features/auth/SignIn'
 import AcceptInvite from '@/features/household/AcceptInvite'
 import HouseholdSettings from '@/features/household/HouseholdSettings'
 import Onboarding from '@/features/household/Onboarding'
-import ComingSoon from '@/features/ledger/ComingSoon'
 import IncomeEditor from '@/features/ledger/IncomeEditor'
 import LedgerLayout from '@/features/ledger/LedgerLayout'
 import ExpensesPage from '@/features/expenses/ExpensesPage'
 import PlanPage from '@/features/plan/PlanPage'
+import SavingsPage from '@/features/savings/SavingsPage'
 
 function ledgerRoute(kind: 'household' | 'personal') {
   return (
@@ -16,7 +16,7 @@ function ledgerRoute(kind: 'household' | 'personal') {
       <Route index element={<Navigate to="plan" replace />} />
       <Route path="plan" element={<PlanPage />} />
       <Route path="expenses" element={<ExpensesPage />} />
-      <Route path="savings" element={<ComingSoon />} />
+      <Route path="savings" element={<SavingsPage />} />
       <Route path="income" element={<IncomeEditor />} />
     </Route>
   )

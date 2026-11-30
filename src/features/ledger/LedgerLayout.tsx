@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils'
 import { useEarliestMonth, useLedgerStatus, usePersonalLedgerId, useProfile, useSetLocale } from './api'
 import type { LedgerContext } from './context'
 import { resolveMonth, shiftMonth } from './month'
+import MonthCloseGate from '@/features/savings/MonthCloseGate'
 import StatusHeader from './StatusHeader'
 
 const SUBTABS = ['plan', 'expenses', 'savings', 'income'] as const
@@ -155,6 +156,7 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
       </nav>
 
       <Outlet context={context} />
+      <MonthCloseGate ledgerId={ledgerId} currentMonth={current} canWrite={canWrite} />
     </div>
   )
 }

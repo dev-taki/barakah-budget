@@ -41,3 +41,17 @@ export const QUESTION_SOURCES: Record<QuestionKey, QuestionSource> = {
     url: 'https://sunnah.com/muslim:997a',
   },
 };
+
+/** Sources behind the savings page, kept apart from the Need/Want questions. */
+export const SAVINGS_SOURCES = {
+  sunnahThird: {
+    i18nKey: 'savings.source.sunnahThird',
+    citation: 'Sahih Muslim 2984 — the one-third model',
+    url: 'https://sunnah.com/muslim:2984a',
+  },
+  emergencyFund: {
+    i18nKey: 'savings.source.emergencyFund',
+    citation: 'UiTM study on Malaysian Muslim household planning — emergency fund 3–6 months',
+    url: 'https://ir.uitm.edu.my/id/eprint/133028',
+  },
+} satisfies Record<string, QuestionSource>;

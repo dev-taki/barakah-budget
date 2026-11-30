@@ -1,0 +1,83 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { SAVINGS_SOURCES } from '@/domain/sources'
+import SavingsPage from './SavingsPage'
+import * as api from './api'
+
+const ctx = vi.hoisted(() => ({ value: { kind: 'personal', ledgerId: 'L', month: '2026-11-01', canWrite: true } }))
+vi.mock('@/features/ledger/context', () => ({ useLedgerContext: () => ctx.value }))
+
+const setSplits = vi.fn().mockResolvedValue(undefined)
+const idle = { mutateAsync: vi.fn().mockResolvedValue(undefined) }
+vi.mock('./api', () => ({
+  useSectors: vi.fn(),
+  useAverageSpent: () => ({ data: 20000 }),
+  useSectorActions: () => ({ addCustom: { mutateAsync: vi.fn().mockResolvedValue('fam') }, update: idle, setSplits: { mutateAsync: setSplits }, remove: idle, withdraw: idle, move: idle }),
+}))
+
+const s = (id: string, kind: string, name: string, splitPercent: number | null, balance = 0, targetAmount: number | null = null) => ({
+  id, kind, name, splitPercent, balance, targetAmount, sort: 0,
+})
+function setup(canWrite: boolean) {
+  ctx.value = { kind: 'personal', ledgerId: 'L', month: '2026-11-01', canWrite }
+  vi.mocked(api.useSectors).mockReturnValue({
+    data: [
+      s('em', 'emergency', 'জরুরি তহবিল', 40, 30000, 60000),
+      s('sa', 'sadaqah', 'সদকা', 10),
+      s('in', 'investment', 'হালাল বিনিয়োগ', 30),
+      s('go', 'goal', 'লক্ষ্য', 20),
+      s('un', 'unallocated', 'অবণ্টিত', null, 500),
+    ],
+    isPending: false,
+    isError: false,
+  } as never)
+  render(<SavingsPage />)
+}
+
+describe('SavingsPage', () => {
+  it('shows balances, target progress, and labels every split percentage as a suggestion', () => {
+    setup(true)
+    expect(screen.getByRole('progressbar', { name: 'জরুরি তহবিল' })).toHaveAttribute('aria-valuenow', '50')
+    const labelled = screen.getAllByText(/ভাগ .*পরামর্শ, শরয়ি বিধান নয়/)
+    expect(labelled).toHaveLength(4)
+  })
+
+  it('shows the 3 to 6 month emergency range as a suggestion', () => {
+    setup(true)
+    expect(screen.getByText(/৩ থেকে ৬ মাসের খরচ/)).toHaveTextContent('৬০,০০০')
+  })
+
+  it('is read-only for a viewer', () => {
+    setup(false)
+    expect(screen.queryByRole('button', { name: 'ভাগ বদলান' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'তোলা লিখে রাখুন' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'খাত যোগ করুন' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'সুন্নাহ টেমপ্লেট' })).toBeInTheDocument()
+  })
+
+  it('shows the Sunnah template with its citation and changes nothing until confirmed', async () => {
+    setSplits.mockClear()
+    setup(true)
+    await userEvent.click(screen.getByRole('button', { name: 'সুন্নাহ টেমপ্লেট' }))
+    expect(screen.getByText(SAVINGS_SOURCES.sunnahThird.citation)).toBeInTheDocument()
+    expect(SAVINGS_SOURCES.sunnahThird.citation).toContain('Muslim 2984')
+    await userEvent.click(screen.getByRole('button', { name: 'আমার ভাগে প্রয়োগ করুন' }))
+    expect(setSplits).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'হ্যাঁ, বদলান' }))
+    expect(setSplits).toHaveBeenCalledTimes(1)
+    const splits = setSplits.mock.calls[0][0] as { id: string; percent: number }[]
+    expect(splits.find((x) => x.id === 'sa')?.percent).toBe(33.33)
+    expect(splits.find((x) => x.id === 'in')?.percent).toBe(33.34)
+    expect(splits.find((x) => x.id === 'em')?.percent).toBe(0)
+  })
+
+  it('blocks a split whose total passes 100%, live', async () => {
+    setup(true)
+    await userEvent.click(screen.getByRole('button', { name: 'ভাগ বদলান' }))
+    const em = screen.getByLabelText('জরুরি তহবিল (শতাংশ)')
+    await userEvent.clear(em)
+    await userEvent.type(em, '60')
+    expect(screen.getByRole('alert')).toHaveTextContent('১০০%-এর বেশি')
+    expect(screen.getByRole('button', { name: 'সংরক্ষণ' })).toBeDisabled()
+  })
+})
