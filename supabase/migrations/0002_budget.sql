@@ -141,10 +141,37 @@ create view transfer_view with (security_barrier = true) as
   left join households h on h.id = cl.household_id
   where can_read_ledger(side.ledger_id);
 
-revoke all on months, income_lines, verdicts, plan_items, expenses, transfers, transfer_view from anon;
-revoke truncate on months, income_lines, verdicts, plan_items, expenses, transfers from authenticated;
-revoke update on transfers from authenticated;
+-- Explicit privileges (see 0001): the budget tables are read and written under the policies above;
+-- a transfer is insert-and-delete only; the view is read-only.
+revoke all on months, income_lines, verdicts, plan_items, expenses, transfers, transfer_view from anon, authenticated;
+grant select, insert, update, delete on months, income_lines, verdicts, plan_items, expenses to authenticated;
+grant select, insert, delete on transfers to authenticated;
 grant select on transfer_view to authenticated;
+
+-- An entry stays in the ledger it was written to: the update policies check only that the writer
+-- may write the new ledger, so without this a partner could move a household row into their own
+-- personal ledger (or the reverse). A trigger rather than column grants, because an upsert names
+-- every column in its SET list, ledger_id included, even when the value does not change.
+create function public.forbid_ledger_change() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.ledger_id is distinct from old.ledger_id then
+    raise exception 'an entry cannot move to another ledger' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger months_ledger_immutable before update on months
+  for each row execute function public.forbid_ledger_change();
+create trigger income_lines_ledger_immutable before update on income_lines
+  for each row execute function public.forbid_ledger_change();
+create trigger verdicts_ledger_immutable before update on verdicts
+  for each row execute function public.forbid_ledger_change();
+create trigger plan_items_ledger_immutable before update on plan_items
+  for each row execute function public.forbid_ledger_change();
+create trigger expenses_ledger_immutable before update on expenses
+  for each row execute function public.forbid_ledger_change();
 
 -- Opens a month: creates its row, and only when this call created it, copies the latest earlier
 -- month's saving goal and income lines. One function call is one transaction, so a failure leaves

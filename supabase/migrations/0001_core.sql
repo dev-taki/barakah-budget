@@ -128,12 +128,15 @@ create policy members_select_member on household_members for select using (is_ho
 create policy invites_select_owner on household_invites for select using (is_household_owner(household_id));
 create policy ledgers_select on ledgers for select using (can_read_ledger(id));
 
+-- Table privileges are stated here rather than inherited: a project whose default grants differ
+-- from Supabase's (or that later changes them) gets exactly these and nothing more. Row-level
+-- security then narrows each privilege to the rows the policies above allow.
 -- Clients never write the structural tables directly; membership, invites and ledger
 -- creation go through security-definer RPCs added in later migrations.
-revoke all on profiles, households, household_members, household_invites, ledgers, household_member_names from anon;
-revoke insert, delete, truncate on profiles from authenticated;
-revoke insert, update, delete, truncate on households, household_members, household_invites, ledgers from authenticated;
-revoke update on profiles from authenticated;
+revoke all on profiles, households, household_members, household_invites, ledgers, household_member_names
+  from anon, authenticated;
+grant select on profiles, households, household_members, household_invites, ledgers, household_member_names
+  to authenticated;
+-- A profile's id never changes; only these settings do.
 grant update (display_name, locale, timezone, reminder_time, reminders_enabled, reminder_email, reminder_push)
   on profiles to authenticated;
-grant select on household_member_names to authenticated;

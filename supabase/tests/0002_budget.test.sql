@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(51);
 
 -- Fixtures (as postgres): same cast as 0001_core.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -133,6 +133,31 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
 update expenses set amount = 1 where ledger_id = '00000000-0000-0000-0000-00000000c001' and name = 'Rice';
 select is((select amount from expenses where name = 'Rice'), 1::numeric, 'a partner can update household expenses');
+reset role;
+
+-- Entries stay in their ledger: a partner cannot move a household row into their own personal
+-- ledger, which they can write (so the update policies alone would let it through).
+insert into income_lines (id, ledger_id, month, label, amount, kind) values
+  ('00000000-0000-0000-0000-00000000e002', '00000000-0000-0000-0000-00000000c001', '2026-11-01', 'Rent in', 900, 'exact');
+insert into verdicts (ledger_id, item_key, tier) values ('00000000-0000-0000-0000-00000000c001', 'rice', 'necessity');
+select set_config('test.husband_ledger', (select id::text from ledgers where owner_id = '00000000-0000-0000-0000-00000000a002'), true);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
+select throws_ok($$update expenses set ledger_id = current_setting('test.husband_ledger')::uuid
+  where ledger_id = '00000000-0000-0000-0000-00000000c001' and name = 'Rice'$$,
+  '42501', null, 'a partner cannot move a household expense into their own personal ledger');
+select throws_ok($$update plan_items set ledger_id = current_setting('test.husband_ledger')::uuid
+  where id = '00000000-0000-0000-0000-00000000d001'$$,
+  '42501', null, 'a partner cannot move a household plan item into their own personal ledger');
+select throws_ok($$update income_lines set ledger_id = current_setting('test.husband_ledger')::uuid
+  where id = '00000000-0000-0000-0000-00000000e002'$$,
+  '42501', null, 'a partner cannot move a household income line into their own personal ledger');
+select throws_ok($$update verdicts set ledger_id = current_setting('test.husband_ledger')::uuid
+  where ledger_id = '00000000-0000-0000-0000-00000000c001' and item_key = 'rice'$$,
+  '42501', null, 'a partner cannot move a household verdict into their own personal ledger');
+select lives_ok($$insert into verdicts (ledger_id, item_key, tier) values ('00000000-0000-0000-0000-00000000c001', 'rice', 'need')
+  on conflict (ledger_id, item_key) do update set ledger_id = excluded.ledger_id, item_key = excluded.item_key, tier = excluded.tier$$,
+  'an upsert that names ledger_id without changing it still works');
 reset role;
 
 -- ensure_month: copy-forward happens once, only for writers, and never raises for others

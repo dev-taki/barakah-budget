@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(59);
+select plan(61);
 
 -- Fixtures (as postgres): same cast as 0002.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -97,6 +97,10 @@ select lives_ok($$insert into savings_sectors (ledger_id, name, kind, sort) valu
   'wife adds a custom sector');
 select throws_ok($$insert into savings_sectors (ledger_id, name, kind) values (current_setting('test.wife_ledger')::uuid, 'Another', 'unallocated')$$,
   '42501', null, 'a client cannot add a second unallocated sector');
+select lives_ok($$insert into savings_sectors (ledger_id, name, kind, sort) values (current_setting('test.wife_ledger')::uuid, 'পরিবার', 'family', 6)$$,
+  'wife adds the Sunnah template''s family sector, marked by its kind');
+select throws_ok($$insert into savings_sectors (ledger_id, name, kind, sort) values (current_setting('test.wife_ledger')::uuid, 'Family', 'family', 7)$$,
+  '23505', null, 'a ledger has at most one family sector');
 select is(public.rows_affected($$delete from savings_sectors where name = 'Hajj'$$), 1, 'an empty custom sector can be deleted');
 select is(public.rows_affected($$delete from savings_sectors where kind = 'unallocated'$$), 0, 'the unallocated sector cannot be deleted');
 select is(public.rows_affected($$delete from savings_sectors where kind = 'emergency'$$), 0, 'a sector holding money cannot be deleted');

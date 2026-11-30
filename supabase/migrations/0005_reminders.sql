@@ -54,10 +54,11 @@ create policy push_subscriptions_select_own on push_subscriptions for select usi
 create policy push_subscriptions_delete_own on push_subscriptions for delete using (user_id = auth.uid());
 
 -- Clients read and delete their own subscriptions; they save one through
--- save_push_subscription, and never touch the log.
-revoke all on push_subscriptions, reminder_log from anon;
-revoke all on reminder_log from authenticated;
-revoke insert, update, truncate on push_subscriptions from authenticated;
+-- save_push_subscription, and never touch the log. The send-reminders Edge Function runs as
+-- service_role, which bypasses row-level security but still needs table privileges: it reads
+-- subscriptions and deletes the ones a push service reports gone. Explicit, as in 0001.
+revoke all on push_subscriptions, reminder_log from anon, authenticated;
+grant select, delete on push_subscriptions to authenticated, service_role;
 
 -- Saves the caller's browser subscription. An endpoint identifies one browser, so when a
 -- different account signs in on it the row moves to that account (a plain upsert could not,
@@ -81,7 +82,7 @@ grant execute on function save_push_subscription(text, text, text) to authentica
 
 -- A user is due when reminders are on, their local clock has reached their reminder time, and
 -- they have not been reminded for that local date. Every user has a personal ledger, so a
--- viewer-only member is reminded too. local_date is the date to hand back to mark_reminded.
+-- viewer-only member is reminded too. local_date is the date to hand to claim_reminder.
 -- Rows carry no amounts or ledger content.
 create function due_reminders(p_now timestamptz)
 returns table (user_id uuid, email text, locale text, logged_recently boolean, want_email boolean, want_push boolean, local_date date)
@@ -98,12 +99,6 @@ language sql stable security definer set search_path = '' as $$
     and (p_now at time zone p.timezone)::time >= p.reminder_time
     and not exists (select 1 from public.reminder_log l
                     where l.user_id = p.id and l.local_date = (p_now at time zone p.timezone)::date);
-$$;
-
-create function mark_reminded(p_user uuid, p_local_date date) returns void
-language sql security definer set search_path = '' as $$
-  insert into public.reminder_log (user_id, local_date) values (p_user, p_local_date)
-  on conflict do nothing;
 $$;
 
 -- The Edge Function claims a user before sending, so overlapping runs cannot both send, and
@@ -125,9 +120,9 @@ language sql security definer set search_path = '' as $$
   delete from public.reminder_log where user_id = p_user and local_date = p_local_date;
 $$;
 
-revoke all on function due_reminders(timestamptz), mark_reminded(uuid, date),
+revoke all on function due_reminders(timestamptz),
   claim_reminder(uuid, date), release_reminder(uuid, date) from public, anon, authenticated;
-grant execute on function due_reminders(timestamptz), mark_reminded(uuid, date),
+grant execute on function due_reminders(timestamptz),
   claim_reminder(uuid, date), release_reminder(uuid, date) to service_role;
 
 -- Schedule --------------------------------------------------------------------------------

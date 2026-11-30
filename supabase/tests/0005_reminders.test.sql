@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(48);
+select plan(49);
 
 -- Fixtures (as postgres): same cast as 0002/0004.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -48,10 +48,10 @@ select ok(public.is_due('00000000-0000-0000-0000-00000000a004', '2026-12-01 02:0
   'the same user is due at 21:01 New York time (02:01Z, still 30 Nov there)');
 
 -- One reminder per local day.
-select lives_ok($$select public.mark_reminded('00000000-0000-0000-0000-00000000a001', '2026-11-30')$$,
-  'the service role marks a user reminded');
-select lives_ok($$select public.mark_reminded('00000000-0000-0000-0000-00000000a001', '2026-11-30')$$,
-  'marking twice is harmless');
+select is(public.claim_reminder('00000000-0000-0000-0000-00000000a001', '2026-11-30'), true,
+  'the service role claims a user for the day');
+select is(public.claim_reminder('00000000-0000-0000-0000-00000000a001', '2026-11-30'), false,
+  'claiming twice is harmless and loses');
 select ok(not public.is_due('00000000-0000-0000-0000-00000000a001', '2026-11-30 15:01Z'),
   'not due again the same local day');
 select ok(not public.is_due('00000000-0000-0000-0000-00000000a001', '2026-11-30 17:30Z'),
@@ -108,8 +108,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
 select throws_ok($$select * from public.due_reminders('2026-11-30 15:01Z')$$, '42501', null,
   'an authenticated caller cannot run due_reminders');
-select throws_ok($$select public.mark_reminded('00000000-0000-0000-0000-00000000a002', '2026-11-30')$$, '42501', null,
-  'an authenticated caller cannot run mark_reminded');
+select throws_ok($$select public.release_reminder('00000000-0000-0000-0000-00000000a002', '2026-11-30')$$, '42501', null,
+  'an authenticated caller cannot release a claim');
 select throws_ok($$select count(*) from public.reminder_log$$, '42501', null,
   'a client cannot read the reminder log');
 reset role;
@@ -189,5 +189,6 @@ reset role;
 select is((select count(*)::int from cron.job where jobname = 'send-reminders'), 1,
   'the send-reminders cron job is scheduled');
 
+select hasnt_function('public', 'mark_reminded', 'the unused mark_reminded is gone');
 select * from finish();
 rollback;

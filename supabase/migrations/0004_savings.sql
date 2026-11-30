@@ -5,7 +5,8 @@ create table savings_sectors (
   id uuid primary key default gen_random_uuid(),
   ledger_id uuid not null references ledgers on delete cascade,
   name text not null check (btrim(name) <> ''),
-  kind text not null check (kind in ('emergency', 'sadaqah', 'investment', 'goal', 'custom', 'unallocated')),
+  -- 'family' is the sector the Sunnah template adds; the kind is its stable marker, whatever its name.
+  kind text not null check (kind in ('emergency', 'sadaqah', 'investment', 'goal', 'family', 'custom', 'unallocated')),
   target_amount numeric(12,2) check (target_amount >= 0),
   -- A suggestion, never a ruling; null means "not part of the split".
   split_percent numeric(5,2) check (split_percent between 0 and 100),
@@ -16,6 +17,7 @@ create table savings_sectors (
 );
 -- Every ledger has exactly one place for money nobody has assigned yet.
 create unique index one_unallocated_sector on savings_sectors (ledger_id) where kind = 'unallocated';
+create unique index one_family_sector on savings_sectors (ledger_id) where kind = 'family';
 create index savings_sectors_ledger on savings_sectors (ledger_id);
 
 create table sector_entries (
@@ -44,10 +46,11 @@ alter table sector_entries enable row level security;
 alter table month_closes enable row level security;
 
 create policy sectors_select on savings_sectors for select using (can_read_ledger(ledger_id));
--- Clients add only custom sectors; the defaults and the unallocated sector come from the seed trigger.
+-- Clients add only custom sectors and the Sunnah template's family sector; the defaults and the
+-- unallocated sector come from the seed trigger.
 -- A new sector carries no split; set_sector_splits sets it, so the 100% sum cannot be broken here.
 create policy sectors_insert on savings_sectors for insert
-  with check (can_write_ledger(ledger_id) and kind = 'custom' and split_percent is null and split_amount is null);
+  with check (can_write_ledger(ledger_id) and kind in ('custom', 'family') and split_percent is null and split_amount is null);
 create policy sectors_update on savings_sectors for update
   using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
 -- Nothing disappears: a sector holding money, and the unallocated sector, cannot be deleted.
@@ -74,12 +77,13 @@ create policy entries_delete on sector_entries for delete
 
 create policy month_closes_select on month_closes for select using (can_read_ledger(ledger_id));
 
-revoke all on savings_sectors, sector_entries, month_closes from anon;
-revoke truncate on savings_sectors, sector_entries, month_closes from authenticated;
-revoke insert, update, delete on month_closes from authenticated;
+-- Explicit privileges (see 0001). month_closes is written only by close_month.
+revoke all on savings_sectors, sector_entries, month_closes from anon, authenticated;
+grant select, insert, delete on savings_sectors, sector_entries to authenticated;
+grant select on month_closes to authenticated;
 -- Structural columns are fixed at insert: a sector keeps its ledger and kind, an entry its sector,
 -- so nothing can be re-homed into a ledger the writer does not own by a policy-passing update.
-revoke update on savings_sectors, sector_entries from authenticated;
+-- No table-level update, so these column grants are the whole of it.
 grant update (name, target_amount, sort) on savings_sectors to authenticated;
 grant update (amount, note) on sector_entries to authenticated;
 
@@ -92,7 +96,7 @@ create view sector_balances with (security_invoker = true) as
   from savings_sectors s
   left join sector_entries e on e.sector_id = s.id
   group by s.id, s.ledger_id;
-revoke all on sector_balances from anon;
+revoke all on sector_balances from anon, authenticated;
 grant select on sector_balances to authenticated;
 
 -- Default sectors for every ledger, however it is created (signup, create_household, tests).
