@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { clearPendingInvite } from '@/features/auth/pendingInvite'
 import { acceptInvite, householdErrorKey, myHouseholdKey } from './api'
 
 export default function AcceptInvite() {
@@ -24,6 +25,7 @@ export default function AcceptInvite() {
   useEffect(() => {
     if (started.current) return
     started.current = true
+    clearPendingInvite()
     mutate(token)
   }, [mutate, token])
 

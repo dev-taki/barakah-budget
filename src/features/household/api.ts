@@ -83,6 +83,8 @@ export function useMyHousehold(): {
   household: Household | null
   role: Role | null
   isLoading: boolean
+  isError: boolean
+  refetch: () => void
 } {
   const { session, loading } = useSession()
   const userId = session?.user.id
@@ -95,6 +97,8 @@ export function useMyHousehold(): {
     household: query.data?.household ?? null,
     role: query.data?.role ?? null,
     isLoading: loading || (!!userId && query.isPending),
+    isError: !!userId && query.isError,
+    refetch: () => void query.refetch(),
   }
 }
 

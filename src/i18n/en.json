@@ -4,6 +4,8 @@
     "loading": "Loading…",
     "cancel": "Never mind",
     "back": "Back",
+    "loadFailed": "We couldn't load your household. Check your connection and try again; nothing has been lost.",
+    "retry": "Try again",
     "goHome": "Go to the start"
   },
   "auth": {
