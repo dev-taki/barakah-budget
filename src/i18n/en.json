@@ -120,5 +120,91 @@
     "suggestion": "Suggestion: {{amount}}",
     "saveGoal": "Set goal",
     "saveFailed": "Could not save. Please try again."
+  },
+  "classify": {
+    "tier": {
+      "necessity": "Necessity",
+      "need": "Need",
+      "want": "Want"
+    },
+    "tierClassical": {
+      "necessity": "Daruriyyat",
+      "need": "Hajiyyat",
+      "want": "Tahsiniyyat"
+    },
+    "yes": "Yes",
+    "no": "No",
+    "back": "Back",
+    "title": "A short check before you buy",
+    "forItem": "{{name}} — {{total}}",
+    "q": {
+      "halal": "Is this lawful and wholesome (tayyib)?",
+      "risk": "Without it, would life, health, faith, mind, family or livelihood be at risk?",
+      "hardship": "Life would go on, but would there be real hardship?",
+      "excess": "Is the amount or price beyond what is customary for your means?"
+    },
+    "sourceButton": "Source of this question",
+    "sourceButtonOwn": "Source of this rule",
+    "sourceClose": "Close",
+    "sourceOwnRule": "This is not a religious ruling. It is your own rule, shown as a gentle warning.",
+    "source": {
+      "halal": "Allah says to eat of what is lawful and good on the earth.",
+      "risk": "Imam al-Ghazali named the protection of life, faith, mind, lineage and wealth as essential. Imam al-Shatibi grouped needs into three tiers; the highest is daruriyyat.",
+      "hardship": "al-Shatibi's second tier, hajiyyat: life goes on without it, but with real hardship.",
+      "want": "al-Shatibi's third tier, tahsiniyyat: it makes life nicer and more comfortable, but you can do without it.",
+      "excess": "The Qur'an forbids waste and asks for moderation in spending.",
+      "affordTwice": "We found no religious source for this question.",
+      "order": "Your own and your family's needs come first, then spending on others."
+    },
+    "notHalal": "If this is not lawful, we will not put it in any tier. It may be best to leave it out of your plan. The decision is yours.",
+    "close": "Close",
+    "result": "We see this as",
+    "excessNudge": "The amount or price seems high for your means. You could try a smaller one.",
+    "wantChecks": "Two small checks for a want",
+    "ownRule": "Your own rule",
+    "twiceOk": "You can afford it twice",
+    "twiceNo": "You cannot afford it twice",
+    "fullOk": "You have the full amount now",
+    "fullNo": "You do not have the full amount now",
+    "warnHint": "These are only reminders. You can go ahead if you wish.",
+    "after": "After adding, you will have {{amount}} left",
+    "behind": "Adding this puts you {{amount}} behind your saving goal.",
+    "override": "Change the verdict",
+    "overrideReason": "Write the reason",
+    "overrideHint": "Say briefly why you are changing it.",
+    "confirm": "Confirm",
+    "saving": "Saving…",
+    "saveFailed": "Could not save. Please try again.",
+    "reask": "Check again",
+    "remembered": "You checked this item before, so we are not asking again.",
+    "loading": "Looking…"
+  },
+  "plan": {
+    "title": "This month's plan",
+    "empty": "Nothing planned yet. Add your first item.",
+    "group": {
+      "necessity": "Necessity",
+      "need": "Need",
+      "goal": "Saving goal",
+      "want": "Want"
+    },
+    "goalRow": "This month's saving goal",
+    "orderNote": "Your own and your family's necessities first, then saving, then wants.",
+    "nameField": "Item name",
+    "namePlaceholder": "e.g. Rice",
+    "quantityField": "Quantity",
+    "unitPriceField": "Unit price",
+    "total": "Total {{amount}}",
+    "preview": "After adding, you will have {{amount}} left",
+    "check": "Check and add",
+    "needName": "Give the item a name.",
+    "invalidQuantity": "Enter a valid quantity, like 2.",
+    "invalidPrice": "Enter a valid price, like 500.",
+    "edit": "Edit",
+    "save": "Save",
+    "delete": "Delete",
+    "saveFailed": "Could not save. Please try again.",
+    "loadFailed": "Could not load the plan. Check your internet and try again.",
+    "excessTag": "Seemed high"
   }
 }

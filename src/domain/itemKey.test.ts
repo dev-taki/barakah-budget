@@ -16,4 +16,8 @@ describe('normalizeItemKey', () => {
   it('does not transliterate', () => {
     expect(normalizeItemKey('চাল')).not.toBe(normalizeItemKey('chal'));
   });
+  it('ignores invisible joiners (ZWJ and ZWNJ)', () => {
+    expect(normalizeItemKey('চা\u200Cল')).toBe(normalizeItemKey('চাল'));
+    expect(normalizeItemKey('চা\u200Dল')).toBe('চাল');
+  });
 });

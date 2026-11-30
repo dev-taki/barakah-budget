@@ -7,12 +7,13 @@ import Onboarding from '@/features/household/Onboarding'
 import ComingSoon from '@/features/ledger/ComingSoon'
 import IncomeEditor from '@/features/ledger/IncomeEditor'
 import LedgerLayout from '@/features/ledger/LedgerLayout'
+import PlanPage from '@/features/plan/PlanPage'
 
 function ledgerRoute(kind: 'household' | 'personal') {
   return (
     <Route path={`/ledger/${kind}`} element={<LedgerLayout kind={kind} />}>
       <Route index element={<Navigate to="plan" replace />} />
-      <Route path="plan" element={<ComingSoon />} />
+      <Route path="plan" element={<PlanPage />} />
       <Route path="expenses" element={<ComingSoon />} />
       <Route path="savings" element={<ComingSoon />} />
       <Route path="income" element={<IncomeEditor />} />

@@ -14,7 +14,7 @@ export const QUESTION_SOURCES: Record<QuestionKey, QuestionSource> = {
   },
   risk: {
     i18nKey: 'classify.source.risk',
-    citation: 'al-Shatibi, al-Muwafaqat — the three tiers',
+    citation: 'al-Ghazali, al-Mustasfa — the five essentials; al-Shatibi, al-Muwafaqat — the three tiers',
     url: 'https://islam.wiki/books/al-muwafaqat-shatibi/3',
   },
   hardship: {
