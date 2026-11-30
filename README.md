@@ -14,7 +14,8 @@ files, and open `/setup` to make the notification keys.
 
 ## Develop
 
-Needs Node 20.11 or newer (`.nvmrc`) and pnpm.
+Needs Node 22 (`.nvmrc`, the version Netlify builds with; a build alone runs on Node 20.19 or newer,
+Vite's minimum, which `engines` states) and the pnpm version `packageManager` pins (`corepack enable`).
 
 ```sh
 pnpm install
