@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { parseAmount } from '@/domain/amount'
-import { localDate } from '@/domain/month'
+import { defaultEntryDate } from './date'
 import { cn } from '@/lib/utils'
 import type { TransferDraft } from './api'
 
@@ -13,19 +13,22 @@ export default function TransferForm({
   personalLedgerId,
   householdLedgerId,
   timezone,
+  month,
   now,
   onSave,
 }: {
   personalLedgerId: string
   householdLedgerId: string
   timezone: string
+  /** The viewed month; a date default outside the current month is its first day. */
+  month?: string
   now?: Date
   onSave: (d: TransferDraft) => Promise<void>
 }) {
   const { t } = useTranslation()
   const [direction, setDirection] = useState<Direction>('toHousehold')
   const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(() => localDate(now ?? new Date(), timezone))
+  const [date, setDate] = useState(() => defaultEntryDate(now ?? new Date(), timezone, month))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -45,6 +48,7 @@ export default function TransferForm({
         transferredOn: date,
       })
       setAmount('')
+      setDate(defaultEntryDate(now ?? new Date(), timezone, month))
     } catch {
       setError(t('transfer.saveFailed'))
     } finally {

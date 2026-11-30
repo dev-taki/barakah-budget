@@ -20,13 +20,14 @@ const input: StatusInput = {
   savingGoal: 1000,
 }
 
-function setup(over: { itemName?: string; itemTotal?: number; verdict?: unknown } = {}) {
+function setup(over: { itemName?: string; itemTotal?: number; verdict?: unknown; kind?: 'plan' | 'expense' } = {}) {
   vi.mocked(useVerdict).mockReturnValue({ data: over.verdict ?? null, isPending: false } as never)
   vi.mocked(saveVerdict).mockResolvedValue(undefined)
   const onDone = vi.fn()
   const user = userEvent.setup()
   render(
     <ClassifyDialog
+      {...(over.kind ? { kind: over.kind } : {})}
       ledgerId="L1"
       itemName={over.itemName ?? 'হেডফোন'}
       itemTotal={over.itemTotal ?? 3500}
@@ -74,6 +75,14 @@ describe('ClassifyDialog', () => {
     const { user } = setup()
     await answerWant(user)
     expect(screen.getByText('যোগ করলে বাকি থাকবে ৳-১,৫০০')).toBeInTheDocument()
+  })
+
+  it('for an expense shows what can still be spent, not the plan remainder', async () => {
+    const { user } = setup({ kind: 'expense' })
+    await answerWant(user)
+    // availableNow 9000 - 3500
+    expect(screen.getByText('খরচ করলে এখন খরচ করা যাবে ৳৫,৫০০')).toBeInTheDocument()
+    expect(screen.queryByText(/যোগ করলে বাকি থাকবে/)).not.toBeInTheDocument()
   })
 
   it('answers a non-halal item gently and does not classify', async () => {

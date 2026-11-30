@@ -117,9 +117,11 @@ export default function ClassifyDialog({
   itemName,
   itemTotal,
   input,
+  kind = 'plan',
   onDone,
   onCancel,
 }: {
+  kind?: 'plan' | 'expense'
   ledgerId: string
   itemName: string
   itemTotal: number
@@ -149,8 +151,13 @@ export default function ClassifyDialog({
       : ({ status: 'needs_answer', next: 'halal' } as const)
 
   const status = computeStatus(input)
-  const after = previewAdd(input, { kind: 'plan', amount: itemTotal })
-  const behind = Math.max(goalShortfall(after), after.plannedLeft < 0 ? -after.plannedLeft : 0)
+  const after = previewAdd(input, { kind, amount: itemTotal })
+  // The plan-overrun rule (planned left below zero) applies to plan adds only; an expense is
+  // judged on the saving goal alone.
+  const behind =
+    kind === 'plan'
+      ? Math.max(goalShortfall(after), after.plannedLeft < 0 ? -after.plannedLeft : 0)
+      : goalShortfall(after)
 
   function answer(q: (typeof ORDER)[number], v: boolean) {
     setDraft((d) => {
@@ -236,7 +243,11 @@ export default function ClassifyDialog({
           </section>
         )}
         <div className="space-y-1 text-sm">
-          <p>{t('classify.after', { amount: formatTaka(after.plannedLeft, locale) })}</p>
+          <p>
+            {kind === 'plan'
+              ? t('classify.after', { amount: formatTaka(after.plannedLeft, locale) })
+              : t('classify.afterExpense', { amount: formatTaka(after.availableNow, locale) })}
+          </p>
           {behind > 0 && <p className="font-medium">{t('classify.behind', { amount: formatTaka(behind, locale) })}</p>}
         </div>
 

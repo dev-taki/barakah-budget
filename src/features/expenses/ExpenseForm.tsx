@@ -5,10 +5,10 @@ import { Input } from '@/components/ui/input'
 import { parseAmount } from '@/domain/amount'
 import type { Tier } from '@/domain/classify'
 import { normalizeItemKey } from '@/domain/itemKey'
-import { localDate } from '@/domain/month'
 import type { StatusInput } from '@/domain/status'
 import ClassifyDialog from '@/features/plan/ClassifyDialog'
 import { cn } from '@/lib/utils'
+import { defaultEntryDate } from './date'
 import { PAYMENT_METHODS, type ExpenseDraft, type PaymentMethod } from './api'
 
 export type PlanOption = { id: string; name: string; tier: Tier }
@@ -21,6 +21,7 @@ export default function ExpenseForm({
   statusLoading,
   planItems,
   timezone,
+  month,
   now,
   onSave,
 }: {
@@ -29,13 +30,15 @@ export default function ExpenseForm({
   statusLoading: boolean
   planItems: PlanOption[]
   timezone: string
+  /** The viewed month; a date default outside the current month is its first day. */
+  month?: string
   now?: Date
   onSave: (d: ExpenseDraft) => Promise<void>
 }) {
   const { t } = useTranslation()
   const [amount, setAmount] = useState('')
   const [name, setName] = useState('')
-  const [date, setDate] = useState(() => localDate(now ?? new Date(), timezone))
+  const [date, setDate] = useState(() => defaultEntryDate(now ?? new Date(), timezone, month))
   const [method, setMethod] = useState<PaymentMethod>('cash')
   const [planId, setPlanId] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -47,6 +50,7 @@ export default function ExpenseForm({
     setName('')
     setPlanId('')
     setError(null)
+    setDate(defaultEntryDate(now ?? new Date(), timezone, month))
   }
 
   async function save(d: ExpenseDraft) {
@@ -137,6 +141,7 @@ export default function ExpenseForm({
       )}
       {pending && (
         <ClassifyDialog
+          kind="expense"
           ledgerId={ledgerId}
           itemName={pending.name}
           itemTotal={pending.amount}

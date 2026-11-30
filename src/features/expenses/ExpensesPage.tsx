@@ -55,6 +55,8 @@ export default function ExpensesPage() {
 
       {canWrite && profile.data && (
         <ExpenseForm
+          key={`expense:${ledgerId}:${month}`}
+          month={month}
           ledgerId={ledgerId}
           input={input}
           statusLoading={statusLoading}
@@ -85,6 +87,8 @@ export default function ExpensesPage() {
 
       {canTransfer && (
         <TransferForm
+          key={`transfer:${ledgerId}:${month}`}
+          month={month}
           personalLedgerId={personal.data!}
           householdLedgerId={household!.ledgerId}
           timezone={timezone}

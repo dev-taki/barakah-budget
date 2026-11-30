@@ -178,7 +178,8 @@
     "reask": "Check again",
     "remembered": "You checked this item before, so we are not asking again.",
     "loading": "Looking…",
-    "tierSource": "Source of this tier"
+    "tierSource": "Source of this tier",
+    "afterExpense": "After this you can still spend {{amount}}"
   },
   "plan": {
     "title": "This month's plan",
