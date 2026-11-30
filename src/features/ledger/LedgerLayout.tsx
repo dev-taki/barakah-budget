@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet, useSearchParams } from 'react-router-dom'
+import { AppLogo } from '@/components/AppLogo'
 import { Button } from '@/components/ui/button'
 import { useSignOut } from '@/features/auth/useSignOut'
 import { useMyHousehold } from '@/features/household/api'
@@ -84,7 +85,10 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
   return (
     <div className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-3 px-4 pb-8 pt-3">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-lg font-semibold">{t('app.name')}</h1>
+        <h1 className="flex items-center gap-2 text-lg font-semibold">
+          <AppLogo className="h-7 w-7 rounded-md" alt="" />
+          {t('app.name')}
+        </h1>
         <details className="relative">
           <summary className="flex min-h-11 cursor-pointer items-center px-3 text-sm">{t('ledger.menu')}</summary>
           <div className="absolute end-0 z-10 flex w-48 flex-col gap-1 rounded-lg border border-border bg-background p-2 shadow">

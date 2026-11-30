@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
+import { AppLogo } from '@/components/AppLogo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useSession } from '@/features/auth/useSession'
@@ -45,7 +46,8 @@ export default function Onboarding() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
-      <header className="space-y-2">
+      <header className="space-y-3">
+        <AppLogo className="h-16 w-16 rounded-2xl" />
         <h1 className="text-2xl font-semibold">{t('onboarding.title')}</h1>
         <p className="text-muted-foreground">{t('onboarding.subtitle')}</p>
       </header>
@@ -76,7 +78,7 @@ export default function Onboarding() {
             autoFocus
           />
           {create.isError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-destructive">
               {t(householdErrorKey(create.error, 'create'))}
             </p>
           )}

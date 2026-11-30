@@ -2,6 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
+import { AppLogo } from '@/components/AppLogo'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { safeNext, signInWithEmail, signInWithGoogle } from './api'
@@ -25,8 +26,8 @@ export default function SignIn() {
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
-      <header className="space-y-2">
-        <p className="text-sm font-medium text-muted-foreground">{t('app.name')}</p>
+      <header className="space-y-3">
+        <AppLogo className="h-16 w-16 rounded-2xl" />
         <h1 className="text-2xl font-semibold">{t('auth.title')}</h1>
         <p className="text-muted-foreground">{t('auth.subtitle')}</p>
       </header>
@@ -49,7 +50,7 @@ export default function SignIn() {
             onChange={(e) => setEmail(e.target.value)}
           />
           {emailLink.isError && (
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="text-sm text-destructive">
               {t('auth.sendFailed')}
             </p>
           )}
@@ -69,7 +70,7 @@ export default function SignIn() {
         {t('auth.google')}
       </Button>
       {google.isError && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm text-destructive">
           {t('errors.generic')}
         </p>
       )}

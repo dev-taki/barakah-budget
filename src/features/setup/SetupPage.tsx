@@ -74,7 +74,7 @@ export default function SetupPage() {
           {busy ? t('setup.generating') : keys ? t('setup.regenerate') : t('setup.generate')}
         </Button>
         {failed && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-destructive">
             {t('setup.failed')}
           </p>
         )}

@@ -4,13 +4,15 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --border: oklch(0.922 0 0);
+  /* Taken from the app logo: pale field, mid green, and a deeper green for text. */
+  --background: #e1edd7;
+  --foreground: #1c3a24;
+  --primary: #2e7a3a;
+  --primary-foreground: #f4fbf3;
+  --muted: #d3e6c6;
+  --muted-foreground: #3e6248;
+  --border: #c5d9b6;
+  --destructive: #8e2f2f;
   --radius: 0.625rem;
 }
 
@@ -22,6 +24,7 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
+  --color-destructive: var(--destructive);
   --radius-lg: var(--radius);
 }
 
