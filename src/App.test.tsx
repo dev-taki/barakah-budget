@@ -8,11 +8,19 @@ vi.mock('@/features/auth/useSession', () => ({
 }))
 vi.mock('@/features/household/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/features/household/api')>()),
-  useMyHousehold: () => ({
-    household: { id: 'h1', name: 'ঘর', ownerId: 'u1', ledgerId: 'l1' },
-    role: 'partner',
-    isLoading: false,
-  }),
+  useMyHousehold: () => {
+    const household = { id: 'h1', name: 'ঘর', ownerId: 'u1', ledgerId: 'l1' }
+    return {
+      memberships: [{ household, role: 'partner' }],
+      household,
+      role: 'partner',
+      partnerHousehold: household,
+      select: vi.fn(),
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn(),
+    }
+  },
 }))
 
 vi.mock('@/features/ledger/api', async (importOriginal) => ({

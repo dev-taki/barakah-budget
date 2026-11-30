@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useSession } from '@/features/auth/useSession'
 import { supabase } from '@/lib/supabase'
+import { selectHousehold, useSelectedHouseholdId } from './selection'
 
 export type Role = 'partner' | 'viewer'
 export type Household = { id: string; name: string; ownerId: string; ledgerId: string }
@@ -24,36 +25,48 @@ export const removeMember = (householdId: string, userId: string) =>
 export const leaveHousehold = (householdId: string) =>
   rpc<null>('leave_household', { p_household: householdId })
 
-/** The signed-in user's household; a partner membership wins over a viewer one. */
-export async function fetchMyHousehold(
-  userId: string,
-): Promise<{ household: Household; role: Role } | null> {
+export type Membership = { household: Household; role: Role }
+
+/**
+ * Every household the signed-in user belongs to: at most one as a partner, any number as a
+ * viewer (a mother may run her own household and view her daughter's). The partner one first.
+ */
+export async function fetchMyMemberships(userId: string): Promise<Membership[]> {
   const { data, error } = await supabase
     .from('household_members')
     .select('role, household:households(id, name, owner_id)')
     .eq('user_id', userId)
   if (error) throw error
-  const rows = (data ?? []) as unknown as {
+  const rows = ((data ?? []) as unknown as {
     role: Role
     household: { id: string; name: string; owner_id: string } | null
-  }[]
-  const row = rows.find((r) => r.role === 'partner' && r.household) ?? rows.find((r) => r.household)
-  if (!row?.household) return null
-  const ledger = await supabase
+  }[]).filter((r) => r.household)
+  if (rows.length === 0) return []
+  const ledgers = await supabase
     .from('ledgers')
-    .select('id')
-    .eq('household_id', row.household.id)
-    .single()
-  if (ledger.error) throw ledger.error
-  return {
-    role: row.role,
-    household: {
-      id: row.household.id,
-      name: row.household.name,
-      ownerId: row.household.owner_id,
-      ledgerId: ledger.data.id as string,
-    },
-  }
+    .select('id, household_id')
+    .in('household_id', rows.map((r) => r.household!.id))
+  if (ledgers.error) throw ledgers.error
+  const ledgerOf = new Map((ledgers.data ?? []).map((l) => [l.household_id as string, l.id as string]))
+  return rows
+    .filter((r) => ledgerOf.has(r.household!.id))
+    .map((r) => ({
+      role: r.role,
+      household: {
+        id: r.household!.id,
+        name: r.household!.name,
+        ownerId: r.household!.owner_id,
+        ledgerId: ledgerOf.get(r.household!.id)!,
+      },
+    }))
+    .sort((a, b) =>
+      a.role === b.role ? a.household.name.localeCompare(b.household.name) : a.role === 'partner' ? -1 : 1,
+    )
+}
+
+/** The membership the ledger shows: the saved choice when it is still valid, else the partner one. */
+export function pickMembership(memberships: Membership[], selectedId: string | null): Membership | null {
+  return memberships.find((m) => m.household.id === selectedId) ?? memberships[0] ?? null
 }
 
 export async function fetchMembers(householdId: string): Promise<Member[]> {
@@ -80,22 +93,36 @@ export async function fetchMembers(householdId: string): Promise<Member[]> {
 }
 
 export function useMyHousehold(): {
+  /** All of the user's households, the partner one first. */
+  memberships: Membership[]
+  /** The selected household (see pickMembership), and the user's role in it. */
   household: Household | null
   role: Role | null
+  /** The household the user runs as a partner, whichever one is selected. */
+  partnerHousehold: Household | null
+  select: (householdId: string) => void
   isLoading: boolean
   isError: boolean
   refetch: () => void
 } {
   const { session, loading } = useSession()
   const userId = session?.user.id
+  const selectedId = useSelectedHouseholdId(userId)
   const query = useQuery({
     queryKey: [...myHouseholdKey, userId],
-    queryFn: () => fetchMyHousehold(userId!),
+    queryFn: () => fetchMyMemberships(userId!),
     enabled: !!userId,
   })
+  const memberships = query.data ?? []
+  const current = pickMembership(memberships, selectedId)
   return {
-    household: query.data?.household ?? null,
-    role: query.data?.role ?? null,
+    memberships,
+    household: current?.household ?? null,
+    role: current?.role ?? null,
+    partnerHousehold: memberships.find((m) => m.role === 'partner')?.household ?? null,
+    select: (householdId: string) => {
+      if (userId) selectHousehold(userId, householdId)
+    },
     isLoading: loading || (!!userId && query.isPending),
     isError: !!userId && query.isError,
     refetch: () => void query.refetch(),

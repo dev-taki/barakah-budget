@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
-import { signOut } from '@/features/auth/api'
+import { Input } from '@/components/ui/input'
+import { useSignOut } from '@/features/auth/useSignOut'
 import { useSession } from '@/features/auth/useSession'
 import {
+  createHousehold,
   createInvite,
   fetchMembers,
   householdErrorKey,
@@ -18,13 +20,15 @@ import {
   type Member,
   type Role,
 } from './api'
+import { markOnboarded, selectHousehold } from './selection'
 
 export default function HouseholdSettings() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { session } = useSession()
-  const { household } = useMyHousehold()
+  const { household, partnerHousehold } = useMyHousehold()
+  const signOut = useSignOut()
   const me = session?.user.id
   const householdId = household?.id
 
@@ -58,16 +62,13 @@ export default function HouseholdSettings() {
     mutationFn: () => leaveHousehold(householdId!),
     onSuccess: async () => {
       setLeaving(false)
+      // Past onboarding: with no household left, `/` opens the personal ledger.
+      if (me) markOnboarded(me)
       await queryClient.invalidateQueries({ queryKey: myHouseholdKey })
       void navigate('/', { replace: true })
     },
     onError: () => setLeaving(false),
   })
-
-  if (!household) return null
-  const isOwner = household.ownerId === me
-  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
-  const failure = invite.error ?? remove.error
 
   async function copy() {
     if (!inviteLink) return
@@ -87,6 +88,28 @@ export default function HouseholdSettings() {
       // The person closed the share sheet; nothing to do.
     }
   }
+
+  if (!household) {
+    return (
+      <main className="mx-auto max-w-lg space-y-8 px-4 py-6">
+        <header className="space-y-1">
+          <Link to="/" className="text-sm text-muted-foreground underline">
+            {t('app.name')}
+          </Link>
+          <h1 className="text-2xl font-semibold">{t('household.noneTitle')}</h1>
+          <p className="text-muted-foreground">{t('household.noneBody')}</p>
+        </header>
+        <StartOwnHousehold />
+        <Link to="/onboarding" className="block text-sm font-medium underline">
+          {t('household.haveInvite')}
+        </Link>
+        <SignOutButton signOut={signOut} />
+      </main>
+    )
+  }
+  const isOwner = household.ownerId === me
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+  const failure = invite.error ?? remove.error
 
   return (
     <main className="mx-auto max-w-lg space-y-8 px-4 py-6">
@@ -174,13 +197,14 @@ export default function HouseholdSettings() {
         </section>
       )}
 
+      {/* A viewer-only member may still run a household of their own. */}
+      {!partnerHousehold && <StartOwnHousehold />}
+
       <div className="flex flex-col gap-2">
         <Button variant="outline" onClick={() => setLeaving(true)}>
           {t('household.leave')}
         </Button>
-        <Button variant="ghost" onClick={() => void signOut()}>
-          {t('auth.signOut')}
-        </Button>
+        <SignOutButton signOut={signOut} />
       </div>
 
       {removing && (
@@ -204,5 +228,75 @@ export default function HouseholdSettings() {
         />
       )}
     </main>
+  )
+}
+
+function SignOutButton({ signOut }: { signOut: ReturnType<typeof useSignOut> }) {
+  const { t } = useTranslation()
+  return (
+    <>
+      <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+        {t('auth.signOut')}
+      </Button>
+      {signOut.isError && (
+        <p role="alert" className="rounded-lg bg-muted p-3 text-sm">
+          {t('auth.signOutFailed')}
+        </p>
+      )}
+    </>
+  )
+}
+
+/**
+ * Starts a household the user runs as a partner. Offered to someone with no household and to a
+ * viewer-only member; create_household refuses a second partner household itself.
+ */
+export function StartOwnHousehold() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const me = useSession().session?.user.id
+  const [name, setName] = useState('')
+  const create = useMutation({
+    mutationFn: (n: string) => createHousehold(n),
+    onSuccess: async (householdId) => {
+      if (me) {
+        selectHousehold(me, householdId)
+        markOnboarded(me)
+      }
+      await queryClient.invalidateQueries({ queryKey: myHouseholdKey })
+      void navigate('/ledger/household', { replace: true })
+    },
+  })
+  return (
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">{t('household.startOwnTitle')}</h2>
+      <p className="text-sm text-muted-foreground">{t('household.startOwnBody')}</p>
+      <form
+        className="flex flex-col gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          create.mutate(name)
+        }}
+      >
+        <label htmlFor="own-household-name" className="text-sm font-medium">
+          {t('onboarding.nameLabel')}
+        </label>
+        <Input
+          id="own-household-name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder={t('onboarding.namePlaceholder')}
+        />
+        {create.isError && (
+          <p role="alert" className="text-sm">
+            {t(householdErrorKey(create.error, 'create'))}
+          </p>
+        )}
+        <Button type="submit" disabled={create.isPending || !name.trim()}>
+          {create.isPending ? t('onboarding.creating') : t('onboarding.create')}
+        </Button>
+      </form>
+    </section>
   )
 }

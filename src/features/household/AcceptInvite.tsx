@@ -3,18 +3,23 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { clearPendingInvite } from '@/features/auth/pendingInvite'
+import { useSession } from '@/features/auth/useSession'
 import { acceptInvite, householdErrorKey, myHouseholdKey } from './api'
+import { selectHousehold } from './selection'
 
 export default function AcceptInvite() {
   const { t } = useTranslation()
   const { token = '' } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const userId = useSession().session?.user.id
   const started = useRef(false)
 
   const accept = useMutation({
     mutationFn: (tok: string) => acceptInvite(tok),
-    onSuccess: async () => {
+    onSuccess: async (householdId) => {
+      // The household just joined is the one to show, even for a partner joining as a viewer.
+      if (userId) selectHousehold(userId, householdId)
       await queryClient.invalidateQueries({ queryKey: myHouseholdKey })
       void navigate('/', { replace: true })
     },

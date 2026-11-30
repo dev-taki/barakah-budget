@@ -20,7 +20,8 @@
     "or": "or",
     "google": "Continue with Google",
     "sendFailed": "Couldn't send the link. Check the email address and try again.",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "signOutFailed": "Couldn't sign out. Check your internet and try again."
   },
   "onboarding": {
     "title": "Let's get started",
@@ -33,7 +34,9 @@
     "creating": "Creating…",
     "inviteLabel": "Invite link",
     "invitePlaceholder": "Paste the link here",
-    "join": "Join"
+    "join": "Join",
+    "skip": "Not now, use my personal account",
+    "skipHint": "Your personal account is ready either way. You can start or join a household any time from the menu."
   },
   "invite": {
     "accepting": "Accepting your invitation…",
@@ -63,7 +66,12 @@
     "leaveTitle": "Leave this household?",
     "leaveBody": "You will no longer see this household's budget.",
     "confirmRemove": "Yes, remove",
-    "confirmLeave": "Yes, leave"
+    "confirmLeave": "Yes, leave",
+    "noneTitle": "Household",
+    "noneBody": "You're not in a household right now. Your personal account keeps working.",
+    "startOwnTitle": "Start your own household",
+    "startOwnBody": "You can keep viewing the households you were invited to and still run your own.",
+    "haveInvite": "I have an invite link"
   },
   "errors": {
     "generic": "Something went wrong. Please try again in a moment.",
@@ -99,7 +107,10 @@
     },
     "viewerNote": "You can view this account but not change it.",
     "loadFailed": "Could not load this month. Check your internet and try again, nothing is lost.",
-    "reminders": "Reminders"
+    "reminders": "Reminders",
+    "householdPicker": "Household",
+    "viewOnly": "{{name}} (view only)",
+    "noHouseholdNote": "You're not in a household right now. Your personal account is all yours; start or join a household any time from the menu."
   },
   "income": {
     "title": "This month's income",
@@ -312,8 +323,7 @@
       "close": "Close",
       "applyTitle": "Change your split?",
       "applyBody": "Sadaqah 33.33%, Family 33.33% and Halal investment 33.34% (a suggestion, not a religious ruling). Your other sectors go to 0%. A sector named \"Family\" will be added. The money you have saved does not change.",
-      "applyConfirm": "Yes, change it",
-      "familySector": "Family"
+      "applyConfirm": "Yes, change it"
     },
     "source": {
       "sunnahThird": "Based on the example of dividing one's wealth in three in Sahih Muslim 2984. Talk to a scholar about what suits you.",
@@ -335,7 +345,15 @@
     "splitModePercent": "Percent (%)",
     "splitModeAmount": "Fixed amount (৳)",
     "splitFixedTotal": "Fixed amounts total {{amount}}; they are set aside first.",
-    "splitFieldAmount": "{{name}} (amount)"
+    "splitFieldAmount": "{{name}} (amount)",
+    "kind": {
+      "emergency": "Emergency fund",
+      "sadaqah": "Sadaqah",
+      "investment": "Halal investment",
+      "goal": "Goal",
+      "family": "Family",
+      "unallocated": "Unallocated"
+    }
   },
   "reminders": {
     "title": "Reminders",
@@ -352,7 +370,8 @@
     },
     "pushFailed": "Couldn't turn notifications on. Check that you allowed them, then try again.",
     "saved": "Saved.",
-    "save": "Save"
+    "save": "Save",
+    "emailOnlyNote": "Email reminders only arrive once whoever runs this app has set up email sending (Resend). To be sure you're reminded, also turn on notifications on this phone or browser."
   },
   "setup": {
     "title": "Setup",

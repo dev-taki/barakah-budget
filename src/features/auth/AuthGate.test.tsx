@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
-import AuthGate from './AuthGate'
+import AuthGate, { HomeRedirect } from './AuthGate'
+import { markOnboarded } from '@/features/household/selection'
 import { useSession } from './useSession'
 import { useMyHousehold } from '@/features/household/api'
 
@@ -46,9 +47,9 @@ describe('AuthGate', () => {
     expect(screen.getByTestId('where')).toHaveTextContent('/signin?next=%2Fledger%2Fhousehold')
   })
 
-  it('sends a signed-in user with no membership to /onboarding', () => {
+  it('sends a signed-in user with no household away from the household ledger, to /', () => {
     setup('/ledger/household', true, {})
-    expect(screen.getByTestId('where')).toHaveTextContent('/onboarding')
+    expect(screen.getByTestId('where')).toHaveTextContent(/^\/$/)
   })
 
   it('keeps a viewer-only member on the ledger', () => {
@@ -84,5 +85,59 @@ describe('AuthGate', () => {
       </MemoryRouter>,
     )
     expect(screen.getByTestId('where')).toHaveTextContent('/invite/tok')
+  })
+})
+
+describe('without a household', () => {
+  function home(onboarded: boolean, mine: Partial<typeof base> = {}) {
+    vi.mocked(useSession).mockReturnValue({ session: { user: { id: 'u' } } as never, loading: false })
+    vi.mocked(useMyHousehold).mockReturnValue({ ...base, memberships: [], ...mine } as never)
+    sessionStorage.clear()
+    localStorage.clear()
+    if (onboarded) markOnboarded('u')
+    render(
+      <MemoryRouter initialEntries={['/']}>
+        <Routes>
+          <Route element={<AuthGate />}>
+            <Route path="/" element={<HomeRedirect />} />
+            <Route path="/ledger/personal" element={<p>personal ledger</p>} />
+          </Route>
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('opens the personal ledger for someone who left or skipped onboarding', () => {
+    home(true)
+    expect(screen.getByText('personal ledger')).toBeInTheDocument()
+  })
+
+  it('offers onboarding to someone who has never chosen', () => {
+    home(false)
+    expect(screen.getByTestId('where')).toHaveTextContent('/onboarding')
+  })
+
+  it('opens the household ledger when there is a household, and remembers onboarding is done', () => {
+    home(false, { household })
+    expect(screen.getByTestId('where')).toHaveTextContent('/ledger/household')
+    expect(localStorage.getItem('barakah:onboarded:u')).toBe('1')
+  })
+
+  it('lets a user with no household into the personal ledger directly', () => {
+    vi.mocked(useSession).mockReturnValue({ session: { user: { id: 'u' } } as never, loading: false })
+    vi.mocked(useMyHousehold).mockReturnValue({ ...base, memberships: [] } as never)
+    sessionStorage.clear()
+    render(
+      <MemoryRouter initialEntries={['/ledger/personal']}>
+        <Routes>
+          <Route element={<AuthGate />}>
+            <Route path="/ledger/personal" element={<p>personal ledger</p>} />
+          </Route>
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('personal ledger')).toBeInTheDocument()
   })
 })

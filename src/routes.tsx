@@ -1,5 +1,5 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import AuthGate from '@/features/auth/AuthGate'
+import AuthGate, { HomeRedirect } from '@/features/auth/AuthGate'
 import SignIn from '@/features/auth/SignIn'
 import AcceptInvite from '@/features/household/AcceptInvite'
 import HouseholdSettings from '@/features/household/HouseholdSettings'
@@ -40,17 +40,16 @@ export function AppRoutes() {
         }
       >
         <Route path="/signin" element={<SignIn />} />
+        {/* A personal ledger and the settings need no household: leaving one locks nobody out. */}
         <Route element={<AuthGate />}>
+          <Route path="/" element={<HomeRedirect />} />
           <Route path="/onboarding" element={<Onboarding />} />
           <Route path="/invite/:token" element={<AcceptInvite />} />
-        </Route>
-        <Route element={<AuthGate requireHousehold />}>
-          <Route path="/" element={<Navigate to="/ledger/household" replace />} />
-          {ledgerRoute('household')}
           {ledgerRoute('personal')}
           <Route path="/settings/household" element={<HouseholdSettings />} />
           <Route path="/settings/reminders" element={<ReminderSettings />} />
         </Route>
+        <Route element={<AuthGate requireHousehold />}>{ledgerRoute('household')}</Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

@@ -4,23 +4,33 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useSession } from '@/features/auth/useSession'
 import { createHousehold, extractInviteToken, householdErrorKey, myHouseholdKey } from './api'
+import { markOnboarded, selectHousehold } from './selection'
 
 export default function Onboarding() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const userId = useSession().session?.user.id
   const [mode, setMode] = useState<'choose' | 'new' | 'invite'>('choose')
   const [name, setName] = useState('')
   const [link, setLink] = useState('')
 
   const create = useMutation({
     mutationFn: (n: string) => createHousehold(n),
-    onSuccess: async () => {
+    onSuccess: async (householdId) => {
+      if (userId) selectHousehold(userId, householdId)
       await queryClient.invalidateQueries({ queryKey: myHouseholdKey })
       void navigate('/', { replace: true })
     },
   })
+
+  // The personal ledger needs no household; a household can be started later from settings.
+  function skip() {
+    if (userId) markOnboarded(userId)
+    void navigate('/ledger/personal', { replace: true })
+  }
 
   function submitNew(e: FormEvent) {
     e.preventDefault()
@@ -46,6 +56,10 @@ export default function Onboarding() {
           <Button variant="outline" onClick={() => setMode('invite')}>
             {t('onboarding.haveInvite')}
           </Button>
+          <Button variant="ghost" onClick={skip}>
+            {t('onboarding.skip')}
+          </Button>
+          <p className="text-sm text-muted-foreground">{t('onboarding.skipHint')}</p>
         </div>
       )}
 

@@ -15,7 +15,7 @@ export default function ExpensesPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const { kind, ledgerId, month, canWrite } = useLedgerContext()
-  const { household, role } = useMyHousehold()
+  const { household, partnerHousehold } = useMyHousehold()
   const personal = usePersonalLedgerId()
   const profile = useProfile()
   const { input, isLoading: statusLoading } = useLedgerStatus(ledgerId, month)
@@ -23,7 +23,7 @@ export default function ExpensesPage() {
   const expenses = useExpenses(ledgerId, month)
   const transfers = useTransfers(ledgerId, month)
   const authors = useAuthorNames(kind === 'household' ? household?.id : undefined)
-  const addExpense = useAddExpense(ledgerId, month)
+  const addExpense = useAddExpense(ledgerId)
   const addTransfer = useAddTransfer()
 
   const timezone = profile.data?.timezone ?? FALLBACK_TZ
@@ -47,7 +47,13 @@ export default function ExpensesPage() {
 
   const list = expenses.data ?? []
   const moves = transfers.data ?? []
-  const canTransfer = role === 'partner' && !!household && !!personal.data && !!profile.data
+  // A transfer links the personal ledger with the household the user runs as a partner; it is
+  // offered there and on the personal ledger, never without a household or on a viewed one.
+  const canTransfer =
+    !!partnerHousehold &&
+    (kind === 'personal' || ledgerId === partnerHousehold.ledgerId) &&
+    !!personal.data &&
+    !!profile.data
 
   return (
     <div className="flex flex-col gap-4">
@@ -90,7 +96,7 @@ export default function ExpensesPage() {
           key={`transfer:${ledgerId}:${month}`}
           month={month}
           personalLedgerId={personal.data!}
-          householdLedgerId={household!.ledgerId}
+          householdLedgerId={partnerHousehold!.ledgerId}
           timezone={timezone}
           onSave={(d) => addTransfer.mutateAsync(d)}
         />

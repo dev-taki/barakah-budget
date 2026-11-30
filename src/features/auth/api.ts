@@ -1,3 +1,4 @@
+import { queryClient } from '@/lib/queryClient'
 import { supabase } from '@/lib/supabase'
 
 /** Only same-origin paths may be a post-sign-in destination (no open redirect). */
@@ -21,7 +22,12 @@ export async function signInWithGoogle(next: string): Promise<void> {
   if (error) throw error
 }
 
+/**
+ * Signs out and drops every cached query, so the next account on this device never sees the
+ * previous one's households or figures. A failure is thrown for the caller to show.
+ */
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut()
   if (error) throw error
+  queryClient.clear()
 }

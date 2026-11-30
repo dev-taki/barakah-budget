@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link, NavLink, Outlet, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
-import { signOut } from '@/features/auth/api'
+import { useSignOut } from '@/features/auth/useSignOut'
 import { useMyHousehold } from '@/features/household/api'
 import { monthKey } from '@/domain/month'
 import { cn } from '@/lib/utils'
@@ -19,9 +19,9 @@ const tabClass = ({ isActive }: { isActive: boolean }) =>
 
 export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' }) {
   const { t, i18n } = useTranslation()
-  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const { household, role } = useMyHousehold()
+  const { household, role, memberships, select, isLoading: householdsLoading } = useMyHousehold()
+  const signOut = useSignOut()
   const personal = usePersonalLedgerId()
   const profile = useProfile()
   const setLocale = useSetLocale()
@@ -103,29 +103,53 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
               </Button>
             ))}
             <Link to="/settings/household" className="flex min-h-11 items-center px-2 text-sm">
-              {t('ledger.settings')}
+              {household ? t('ledger.settings') : t('household.noneTitle')}
             </Link>
             <Link to="/settings/reminders" className="flex min-h-11 items-center px-2 text-sm">
               {t('ledger.reminders')}
             </Link>
-            <Button
-              variant="ghost"
-              onClick={() => void signOut().then(() => navigate('/signin', { replace: true }))}
-            >
+            <Button variant="ghost" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
               {t('auth.signOut')}
             </Button>
           </div>
         </details>
       </header>
+      {signOut.isError && (
+        <p role="alert" className="rounded-lg bg-muted p-3 text-sm">
+          {t('auth.signOutFailed')}
+        </p>
+      )}
 
-      <nav aria-label="ledger" className="flex gap-2">
-        <NavLink to={`/ledger/household${search}`} className={() => tabClass({ isActive: kind === 'household' })}>
-          {t('ledger.household')}
-        </NavLink>
-        <NavLink to={`/ledger/personal${search}`} className={() => tabClass({ isActive: kind === 'personal' })}>
-          {t('ledger.personal')}
-        </NavLink>
-      </nav>
+      {/* Without a household there is only the personal ledger: no household tab. */}
+      {household || householdsLoading ? (
+        <nav aria-label="ledger" className="flex gap-2">
+          <NavLink to={`/ledger/household${search}`} className={() => tabClass({ isActive: kind === 'household' })}>
+            {t('ledger.household')}
+          </NavLink>
+          <NavLink to={`/ledger/personal${search}`} className={() => tabClass({ isActive: kind === 'personal' })}>
+            {t('ledger.personal')}
+          </NavLink>
+        </nav>
+      ) : (
+        <p className="text-sm text-muted-foreground">{t('ledger.noHouseholdNote')}</p>
+      )}
+
+      {kind === 'household' && memberships.length > 1 && household && (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="text-muted-foreground">{t('ledger.householdPicker')}</span>
+          <select
+            className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base"
+            value={household.id}
+            onChange={(e) => select(e.target.value)}
+          >
+            {memberships.map((m) => (
+              <option key={m.household.id} value={m.household.id}>
+                {m.role === 'viewer' ? t('ledger.viewOnly', { name: m.household.name }) : m.household.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
 
       <div className="flex items-center justify-between">
         <Button
