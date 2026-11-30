@@ -1,0 +1,144 @@
+-- Budget schema: months, income, verdicts, plan items, expenses and transfers.
+-- Every ledger-scoped table reads through can_read_ledger and writes through can_write_ledger.
+
+create table months (
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  saving_goal numeric(12,2) not null default 0 check (saving_goal >= 0),
+  primary key (ledger_id, month)
+);
+
+create table income_lines (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  label text not null,
+  amount numeric(12,2) not null check (amount >= 0),
+  kind text not null check (kind in ('exact', 'average'))
+);
+
+create table verdicts (
+  ledger_id uuid not null references ledgers on delete cascade,
+  item_key text not null,
+  tier text not null check (tier in ('necessity', 'need', 'want')),
+  answers jsonb not null default '{}'::jsonb,
+  override_reason text,
+  updated_at timestamptz not null default now(),
+  primary key (ledger_id, item_key)
+);
+
+create table plan_items (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  month date not null check (extract(day from month) = 1),
+  name text not null,
+  item_key text not null,
+  quantity numeric not null check (quantity > 0),
+  unit_price numeric(12,2) not null check (unit_price >= 0),
+  tier text not null check (tier in ('necessity', 'need', 'want')),
+  excess boolean not null default false,
+  created_by uuid default auth.uid()
+);
+
+create table expenses (
+  id uuid primary key default gen_random_uuid(),
+  ledger_id uuid not null references ledgers on delete cascade,
+  spent_on date not null,
+  name text not null,
+  item_key text not null,
+  amount numeric(12,2) not null check (amount > 0),
+  payment_method text not null check (payment_method in ('cash', 'bkash', 'nagad', 'bank', 'card')),
+  plan_item_id uuid references plan_items on delete set null,
+  tier text not null check (tier in ('necessity', 'need', 'want')),
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+
+create table transfers (
+  id uuid primary key default gen_random_uuid(),
+  from_ledger_id uuid not null references ledgers on delete cascade,
+  to_ledger_id uuid not null references ledgers on delete cascade,
+  amount numeric(12,2) not null check (amount > 0),
+  transferred_on date not null,
+  created_by uuid default auth.uid(),
+  check (from_ledger_id <> to_ledger_id)
+);
+
+create index income_lines_ledger_month on income_lines (ledger_id, month);
+create index plan_items_ledger_month on plan_items (ledger_id, month);
+create index expenses_ledger_spent_on on expenses (ledger_id, spent_on);
+create index transfers_from on transfers (from_ledger_id);
+create index transfers_to on transfers (to_ledger_id);
+
+-- Row-level security
+alter table months enable row level security;
+alter table income_lines enable row level security;
+alter table verdicts enable row level security;
+alter table plan_items enable row level security;
+alter table expenses enable row level security;
+alter table transfers enable row level security;
+
+create policy months_select on months for select using (can_read_ledger(ledger_id));
+create policy months_insert on months for insert with check (can_write_ledger(ledger_id));
+create policy months_update on months for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy months_delete on months for delete using (can_write_ledger(ledger_id));
+
+create policy income_lines_select on income_lines for select using (can_read_ledger(ledger_id));
+create policy income_lines_insert on income_lines for insert with check (can_write_ledger(ledger_id));
+create policy income_lines_update on income_lines for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy income_lines_delete on income_lines for delete using (can_write_ledger(ledger_id));
+
+create policy verdicts_select on verdicts for select using (can_read_ledger(ledger_id));
+create policy verdicts_insert on verdicts for insert with check (can_write_ledger(ledger_id));
+create policy verdicts_update on verdicts for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy verdicts_delete on verdicts for delete using (can_write_ledger(ledger_id));
+
+create policy plan_items_select on plan_items for select using (can_read_ledger(ledger_id));
+create policy plan_items_insert on plan_items for insert with check (can_write_ledger(ledger_id) and created_by = auth.uid());
+create policy plan_items_update on plan_items for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy plan_items_delete on plan_items for delete using (can_write_ledger(ledger_id));
+
+create policy expenses_select on expenses for select using (can_read_ledger(ledger_id));
+create policy expenses_insert on expenses for insert with check (can_write_ledger(ledger_id) and created_by = auth.uid());
+create policy expenses_update on expenses for update using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
+create policy expenses_delete on expenses for delete using (can_write_ledger(ledger_id));
+
+-- A transfer links a personal ledger to a household ledger. Only someone who may write both
+-- sides (the personal owner, who is also a partner) can create or remove one; there is no update.
+create policy transfers_select on transfers for select
+  using (can_read_ledger(from_ledger_id) or can_read_ledger(to_ledger_id));
+create policy transfers_insert on transfers for insert
+  with check (can_write_ledger(from_ledger_id) and can_write_ledger(to_ledger_id) and created_by = auth.uid());
+create policy transfers_delete on transfers for delete
+  using (can_write_ledger(from_ledger_id) and can_write_ledger(to_ledger_id));
+
+-- One row per side of a transfer the caller can read. Runs with the owner's rights on purpose
+-- (the counterpart's profile is not readable by the caller) and so exposes only these columns,
+-- filtered by can_read_ledger on the side being reported. The counterpart name is the display
+-- name of the personal ledger's owner when the other side is personal; when the other side is
+-- the household ledger it is the household's name, and only if the caller can read it.
+create view transfer_view as
+  select t.id,
+         side.ledger_id,
+         side.direction,
+         case
+           when cl.kind = 'personal' then p.display_name
+           when can_read_ledger(side.counterpart_id) then h.name
+         end as counterpart_name,
+         t.amount,
+         t.transferred_on
+  from transfers t
+  cross join lateral (
+    values
+      (t.from_ledger_id, 'out'::text, t.to_ledger_id),
+      (t.to_ledger_id, 'in'::text, t.from_ledger_id)
+  ) as side(ledger_id, direction, counterpart_id)
+  join ledgers cl on cl.id = side.counterpart_id
+  left join profiles p on p.id = cl.owner_id
+  left join households h on h.id = cl.household_id
+  where can_read_ledger(side.ledger_id);
+
+revoke all on months, income_lines, verdicts, plan_items, expenses, transfers, transfer_view from anon;
+revoke truncate on months, income_lines, verdicts, plan_items, expenses, transfers from authenticated;
+revoke update on transfers from authenticated;
+grant select on transfer_view to authenticated;

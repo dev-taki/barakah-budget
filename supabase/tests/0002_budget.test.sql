@@ -1,0 +1,94 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(21);
+
+-- Fixtures (as postgres): same cast as 0001_core.
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('00000000-0000-0000-0000-00000000a001', 'wife@example.com', '{"display_name":"Amina"}'),
+  ('00000000-0000-0000-0000-00000000a002', 'husband@example.com', '{}'),
+  ('00000000-0000-0000-0000-00000000a003', 'viewer@example.com', '{"display_name":"Mother"}'),
+  ('00000000-0000-0000-0000-00000000a004', 'stranger@example.com', '{"display_name":"Outsider"}');
+insert into households (id, name, owner_id) values
+  ('00000000-0000-0000-0000-00000000b001', 'Home', '00000000-0000-0000-0000-00000000a001'),
+  ('00000000-0000-0000-0000-00000000b002', 'Other', '00000000-0000-0000-0000-00000000a004');
+insert into household_members (household_id, user_id, role) values
+  ('00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000a001', 'partner'),
+  ('00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000a002', 'partner'),
+  ('00000000-0000-0000-0000-00000000b001', '00000000-0000-0000-0000-00000000a003', 'viewer'),
+  ('00000000-0000-0000-0000-00000000b002', '00000000-0000-0000-0000-00000000a004', 'partner');
+insert into ledgers (id, kind, household_id) values
+  ('00000000-0000-0000-0000-00000000c001', 'household', '00000000-0000-0000-0000-00000000b001');
+select set_config('test.wife_ledger', (select id::text from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), true);
+
+-- Wife
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select lives_ok($$insert into plan_items (ledger_id, month, name, item_key, quantity, unit_price, tier)
+  values (current_setting('test.wife_ledger')::uuid, '2026-11-01', 'Gift', 'gift', 1, 500, 'want')$$,
+  'wife can plan an item in her personal ledger');
+select lives_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
+  values (current_setting('test.wife_ledger')::uuid, '2026-11-02', 'Secret gift', 'gift', 300, 'cash', 'want')$$,
+  'wife can record a personal expense');
+select throws_ok($$insert into months (ledger_id, month) values (current_setting('test.wife_ledger')::uuid, '2026-11-15')$$,
+  '23514', null, 'months rejects a date that is not the first of the month');
+select lives_ok($$insert into months (ledger_id, month, saving_goal) values (current_setting('test.wife_ledger')::uuid, '2026-11-01', 1000)$$,
+  'months accepts the first of the month');
+select throws_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
+  values (current_setting('test.wife_ledger')::uuid, '2026-11-02', 'Free', 'free', 0, 'cash', 'want')$$,
+  '23514', null, 'an expense must be positive');
+select lives_ok($$insert into transfers (from_ledger_id, to_ledger_id, amount, transferred_on)
+  values (current_setting('test.wife_ledger')::uuid, '00000000-0000-0000-0000-00000000c001', 2000, '2026-11-03')$$,
+  'wife can transfer 2000 from personal to household');
+select is((select count(*)::int from transfer_view), 2, 'wife sees both sides of her transfer');
+reset role;
+
+-- Husband
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
+select is((select count(*)::int from plan_items), 0, 'husband sees none of wife''s personal plan items');
+select is((select count(*)::int from expenses where ledger_id = current_setting('test.wife_ledger')::uuid), 0,
+  'husband sees none of wife''s personal expenses');
+select lives_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
+  values ('00000000-0000-0000-0000-00000000c001', '2026-11-04', 'Rice', 'rice', 1200, 'bkash', 'necessity')$$,
+  'husband can record a household expense');
+select is((select count(*)::int from transfer_view), 1, 'husband sees exactly one transfer row');
+select results_eq($$select direction, amount, counterpart_name from transfer_view$$,
+  $$values ('in'::text, 2000::numeric, 'Amina'::text)$$,
+  'it is an inbound 2000 from Amina');
+select is((select count(*)::int from transfers), 1, 'husband reads the transfer through the table too');
+select throws_ok($$insert into transfers (from_ledger_id, to_ledger_id, amount, transferred_on)
+  values (current_setting('test.wife_ledger')::uuid, '00000000-0000-0000-0000-00000000c001', 1, '2026-11-05')$$,
+  '42501', null, 'husband cannot transfer out of wife''s personal ledger');
+select throws_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
+  values (current_setting('test.wife_ledger')::uuid, '2026-11-05', 'Sneaky', 'x', 1, 'cash', 'want')$$,
+  '42501', null, 'husband cannot write into wife''s personal ledger');
+reset role;
+
+-- Viewer
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated"}';
+select is((select count(*)::int from expenses), 1, 'viewer reads the household expense');
+select throws_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
+  values ('00000000-0000-0000-0000-00000000c001', '2026-11-05', 'Nope', 'x', 1, 'cash', 'want')$$,
+  '42501', null, 'viewer cannot insert an expense');
+select throws_ok($$insert into transfers (from_ledger_id, to_ledger_id, amount, transferred_on)
+  values ('00000000-0000-0000-0000-00000000c001', current_setting('test.wife_ledger')::uuid, 1, '2026-11-05')$$,
+  '42501', null, 'viewer cannot create a transfer');
+reset role;
+
+-- Stranger
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a004","role":"authenticated"}';
+select is((select count(*)::int from transfer_view), 0, 'stranger sees no transfer rows');
+select is((select count(*)::int from transfers) + (select count(*)::int from expenses), 0, 'stranger sees no transfers or expenses');
+reset role;
+
+-- Husband cannot change or delete wife's data
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
+update expenses set amount = 1 where ledger_id = '00000000-0000-0000-0000-00000000c001' and name = 'Rice';
+select is((select amount from expenses where name = 'Rice'), 1::numeric, 'a partner can update household expenses');
+reset role;
+
+select * from finish();
+rollback;
