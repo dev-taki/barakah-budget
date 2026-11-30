@@ -1,4 +1,4 @@
-import { channelsFor, isGoneStatus, reminderMessage, shouldRelease, shouldSend } from './logic'
+import { channelsFor, isAuthorized, isGoneStatus, reminderMessage, shouldRelease, shouldSend } from './logic'
 
 describe('reminderMessage', () => {
   it('uses the Bangla copy', () => {
@@ -52,5 +52,21 @@ describe('isGoneStatus', () => {
     expect(isGoneStatus(410)).toBe(true)
     expect(isGoneStatus(500)).toBe(false)
     expect(isGoneStatus(undefined)).toBe(false)
+  })
+})
+
+describe('isAuthorized', () => {
+  it('accepts exactly the bearer service key', () => {
+    expect(isAuthorized('Bearer abc', 'abc')).toBe(true)
+  })
+  it('rejects a wrong or missing header', () => {
+    expect(isAuthorized('Bearer abd', 'abc')).toBe(false)
+    expect(isAuthorized(null, 'abc')).toBe(false)
+    expect(isAuthorized('abc', 'abc')).toBe(false)
+  })
+  it('never authorizes when the service key is unset or empty', () => {
+    expect(isAuthorized('Bearer undefined', undefined)).toBe(false)
+    expect(isAuthorized('Bearer ', '')).toBe(false)
+    expect(isAuthorized('Bearer null', null)).toBe(false)
   })
 })

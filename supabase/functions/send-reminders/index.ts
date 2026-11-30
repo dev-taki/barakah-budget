@@ -7,6 +7,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 import {
   channelsFor,
+  isAuthorized,
   isGoneStatus,
   reminderMessage,
   shouldRelease,
@@ -100,7 +101,7 @@ async function remindOne(row: DueRow): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
-  if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+  if (!isAuthorized(req.headers.get('Authorization'), serviceKey)) {
     return new Response('forbidden', { status: 403 })
   }
   const { data, error } = await supabase.rpc('due_reminders', { p_now: new Date().toISOString() })

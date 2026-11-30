@@ -76,6 +76,15 @@ function isGoneStatus(status: number | undefined): boolean {
   return status === 404 || status === 410
 }
 
+/**
+ * True only for a request whose Authorization header is exactly `Bearer <service key>`. An
+ * unset or empty service key never authorizes anything, so "Bearer undefined" cannot get in.
+ */
+function isAuthorized(header: string | null | undefined, serviceKey: string | null | undefined): boolean {
+  if (!serviceKey) return false
+  return header === `Bearer ${serviceKey}`
+}
+
 
 const url = Deno.env.get('SUPABASE_URL')!
 const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
@@ -161,7 +170,7 @@ async function remindOne(row: DueRow): Promise<boolean> {
 }
 
 Deno.serve(async (req) => {
-  if (req.headers.get('Authorization') !== `Bearer ${serviceKey}`) {
+  if (!isAuthorized(req.headers.get('Authorization'), serviceKey)) {
     return new Response('forbidden', { status: 403 })
   }
   const { data, error } = await supabase.rpc('due_reminders', { p_now: new Date().toISOString() })

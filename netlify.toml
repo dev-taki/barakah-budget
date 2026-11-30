@@ -1,0 +1,18 @@
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The app is a single-page app: every route is served by index.html.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Netlify's deploy button reads these and asks for them before the first build.
+[template.environment]
+  VITE_SUPABASE_URL = "Your Supabase Project URL (Project Settings -> API)"
+  VITE_SUPABASE_ANON_KEY = "Your Supabase anon public key (Project Settings -> API)"
+  VITE_VAPID_PUBLIC_KEY = "Leave empty for now; you make it on the app's /setup page"

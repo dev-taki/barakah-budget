@@ -64,3 +64,12 @@ export function shouldSend(claimed: boolean | null | undefined): boolean {
 export function isGoneStatus(status: number | undefined): boolean {
   return status === 404 || status === 410
 }
+
+/**
+ * True only for a request whose Authorization header is exactly `Bearer <service key>`. An
+ * unset or empty service key never authorizes anything, so "Bearer undefined" cannot get in.
+ */
+export function isAuthorized(header: string | null | undefined, serviceKey: string | null | undefined): boolean {
+  if (!serviceKey) return false
+  return header === `Bearer ${serviceKey}`
+}
