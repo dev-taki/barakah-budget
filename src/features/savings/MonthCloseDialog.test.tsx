@@ -4,7 +4,7 @@ import MonthCloseDialog from './MonthCloseDialog'
 import type { Sector } from './api'
 
 const sector = (id: string, kind: Sector['kind'], splitPercent: number | null, name = id): Sector => ({
-  id, name, kind, splitPercent, targetAmount: null, sort: 0, balance: 0,
+  id, name, kind, splitPercent, splitAmount: null, targetAmount: null, sort: 0, balance: 0,
 })
 const sectors = [
   sector('em', 'emergency', 40, 'জরুরি তহবিল'),

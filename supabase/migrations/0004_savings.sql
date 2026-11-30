@@ -9,7 +9,10 @@ create table savings_sectors (
   target_amount numeric(12,2) check (target_amount >= 0),
   -- A suggestion, never a ruling; null means "not part of the split".
   split_percent numeric(5,2) check (split_percent between 0 and 100),
-  sort int not null default 0
+  -- Or a fixed amount per month; a sector has at most one of the two. Written only by set_sector_splits.
+  split_amount numeric(12,2) check (split_amount >= 0),
+  sort int not null default 0,
+  check (split_percent is null or split_amount is null)
 );
 -- Every ledger has exactly one place for money nobody has assigned yet.
 create unique index one_unallocated_sector on savings_sectors (ledger_id) where kind = 'unallocated';
@@ -42,8 +45,9 @@ alter table month_closes enable row level security;
 
 create policy sectors_select on savings_sectors for select using (can_read_ledger(ledger_id));
 -- Clients add only custom sectors; the defaults and the unallocated sector come from the seed trigger.
+-- A new sector carries no split; set_sector_splits sets it, so the 100% sum cannot be broken here.
 create policy sectors_insert on savings_sectors for insert
-  with check (can_write_ledger(ledger_id) and kind = 'custom');
+  with check (can_write_ledger(ledger_id) and kind = 'custom' and split_percent is null and split_amount is null);
 create policy sectors_update on savings_sectors for update
   using (can_write_ledger(ledger_id)) with check (can_write_ledger(ledger_id));
 -- Nothing disappears: a sector holding money, and the unallocated sector, cannot be deleted.
@@ -76,7 +80,7 @@ revoke insert, update, delete on month_closes from authenticated;
 -- Structural columns are fixed at insert: a sector keeps its ledger and kind, an entry its sector,
 -- so nothing can be re-homed into a ledger the writer does not own by a policy-passing update.
 revoke update on savings_sectors, sector_entries from authenticated;
-grant update (name, target_amount, split_percent, sort) on savings_sectors to authenticated;
+grant update (name, target_amount, sort) on savings_sectors to authenticated;
 grant update (amount, note) on sector_entries to authenticated;
 
 create trigger sector_entries_created_by_immutable before update on sector_entries
@@ -118,6 +122,47 @@ cross join (values
 ) as d(name, kind, pct, sort)
 where not exists (select 1 from savings_sectors s where s.ledger_id = l.id);
 
+-- Sets the monthly split of a ledger's sectors, atomically. p_splits is an array of
+-- {sector_id, percent?, amount?}: percent or fixed amount per sector, never both; omitting both
+-- clears it. Sectors not listed keep their split. The percents of a ledger may not sum above 100.
+create function set_sector_splits(p_ledger uuid, p_splits jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  e jsonb;
+  sid uuid;
+  pct numeric(5,2);
+  amt numeric(12,2);
+  n int;
+begin
+  if auth.uid() is null then raise exception 'not signed in' using errcode = '28000'; end if;
+  if not public.can_write_ledger(p_ledger) then
+    raise exception 'not allowed to change this ledger''s split' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_splits) is distinct from 'array' then
+    raise exception 'splits must be an array' using errcode = '22023';
+  end if;
+  for e in select * from jsonb_array_elements(p_splits) loop
+    sid := (e ->> 'sector_id')::uuid;
+    pct := (e ->> 'percent')::numeric(5,2);
+    amt := (e ->> 'amount')::numeric(12,2);
+    if pct is not null and amt is not null then
+      raise exception 'a sector has a percent or an amount, not both' using errcode = '22023';
+    end if;
+    update public.savings_sectors set split_percent = pct, split_amount = amt
+      where id = sid and ledger_id = p_ledger and (kind <> 'unallocated' or (pct is null and amt is null));
+    get diagnostics n = row_count;
+    if n = 0 then
+      raise exception 'sector does not belong to this ledger, or cannot be split' using errcode = '42501';
+    end if;
+  end loop;
+  if coalesce((select sum(split_percent) from public.savings_sectors where ledger_id = p_ledger), 0) > 100 then
+    raise exception 'the percents add up to more than 100' using errcode = '22023';
+  end if;
+end;
+$$;
+revoke all on function set_sector_splits(uuid, jsonb) from public, anon;
+grant execute on function set_sector_splits(uuid, jsonb) to authenticated;
+
 -- Closes a month: allocates what was saved across sectors and records the close, atomically.
 -- p_entries is an array of {sector_id, amount, note?}. Runs with the owner's rights because
 -- clients cannot write month_closes, so every check is made here against auth.uid().
@@ -136,9 +181,10 @@ begin
   if extract(day from p_month) <> 1 then
     raise exception 'month must be the first day of a month' using errcode = '22023';
   end if;
-  -- 14 hours covers the furthest-ahead timezone, so a month that has begun anywhere is not "future".
-  if p_month > date_trunc('month', now() + interval '14 hours')::date then
-    raise exception 'a future month cannot be closed' using errcode = '22023';
+  -- A close cannot be undone, so only a month that has ended in every timezone closes: the month
+  -- still running at UTC-12 (the last place to leave it) and any later one are refused.
+  if p_month >= date_trunc('month', (now() at time zone 'UTC') - interval '12 hours')::date then
+    raise exception 'this month has not ended yet' using errcode = '22023';
   end if;
   if jsonb_typeof(p_entries) is distinct from 'array' then
     raise exception 'entries must be an array' using errcode = '22023';

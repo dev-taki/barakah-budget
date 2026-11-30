@@ -36,7 +36,7 @@ export default function MonthCloseDialog({
   const [fields, setFields] = useState<Record<string, string>>(() => {
     const suggested = suggestAllocation(
       saved,
-      sectors.map((s) => ({ id: s.id, kind: s.kind, splitPercent: s.splitPercent })),
+      sectors.map((s) => ({ id: s.id, kind: s.kind, splitPercent: s.splitPercent, splitAmount: s.splitAmount })),
     )
     return Object.fromEntries(sectors.map((s) => [s.id, String(suggested.find((a) => a.sectorId === s.id)?.amount ?? 0)]))
   })

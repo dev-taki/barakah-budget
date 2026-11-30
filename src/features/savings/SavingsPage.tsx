@@ -111,9 +111,11 @@ function SectorRow({
         <p className="text-sm text-muted-foreground">{t('savings.unallocatedNote')}</p>
       ) : (
         <p className="text-sm text-muted-foreground">
-          {sector.splitPercent == null
-            ? t('savings.noSplit')
-            : t('savings.split', { percent: fmt.percent(sector.splitPercent), label: t('savings.suggestionLabel') })}
+          {sector.splitAmount != null
+            ? t('savings.splitFixed', { amount: fmt.money(sector.splitAmount) })
+            : sector.splitPercent == null
+              ? t('savings.noSplit')
+              : t('savings.split', { percent: fmt.percent(sector.splitPercent), label: t('savings.suggestionLabel') })}
         </p>
       )}
 
@@ -247,8 +249,8 @@ export default function SavingsPage() {
       if (s.kind === 'investment') thirds.set(s.id, 33.34)
     }
     const splits = [
-      ...list.filter((s) => s.kind !== 'unallocated' && !thirds.has(s.id)).map((s) => ({ id: s.id, percent: 0 })),
-      ...[...thirds].map(([id, percent]) => ({ id, percent })),
+      ...list.filter((s) => s.kind !== 'unallocated' && !thirds.has(s.id)).map((s) => ({ id: s.id, percent: 0, amount: null })),
+      ...[...thirds].map(([id, percent]) => ({ id, percent, amount: null })),
     ]
     await actions.setSplits.mutateAsync(splits)
   }

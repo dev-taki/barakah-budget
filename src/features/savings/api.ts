@@ -11,6 +11,7 @@ export type Sector = {
   kind: SectorKind
   targetAmount: number | null
   splitPercent: number | null
+  splitAmount: number | null
   sort: number
   balance: number
 }
@@ -32,7 +33,7 @@ export function useSectors(ledgerId: string) {
       const [sectors, balances] = await Promise.all([
         supabase
           .from('savings_sectors')
-          .select('id, name, kind, target_amount, split_percent, sort')
+          .select('id, name, kind, target_amount, split_percent, split_amount, sort')
           .eq('ledger_id', ledgerId)
           .order('sort')
           .order('name'),
@@ -45,6 +46,7 @@ export function useSectors(ledgerId: string) {
         kind: s.kind as SectorKind,
         targetAmount: s.target_amount == null ? null : Number(s.target_amount),
         splitPercent: s.split_percent == null ? null : Number(s.split_percent),
+        splitAmount: s.split_amount == null ? null : Number(s.split_amount),
         sort: Number(s.sort),
         balance: balance.get(s.id as string) ?? 0,
       }))
@@ -101,7 +103,8 @@ export function useAverageSpent(ledgerId: string, month: string) {
   })
 }
 
-export type SectorPatch = { name?: string; targetAmount?: number | null; splitPercent?: number | null }
+export type SectorPatch = { name?: string; targetAmount?: number | null }
+export type SplitDraft = { id: string; percent: number | null; amount: number | null }
 
 export function useSectorActions(ledgerId: string, month: string) {
   const queryClient = useQueryClient()
@@ -118,19 +121,16 @@ export function useSectorActions(ledgerId: string, month: string) {
     const row: Record<string, unknown> = {}
     if (patch.name !== undefined) row.name = patch.name
     if (patch.targetAmount !== undefined) row.target_amount = patch.targetAmount
-    if (patch.splitPercent !== undefined) row.split_percent = patch.splitPercent
     const updated = ok(await supabase.from('savings_sectors').update(row).eq('id', id).select('id'))
     if (updated.length === 0) throw new Error('sector not updated')
   })
-  const setSplits = useAction(async (splits: { id: string; percent: number | null }[]) => {
-    await Promise.all(
-      splits.map(async (s) => {
-        const updated = ok(
-          await supabase.from('savings_sectors').update({ split_percent: s.percent }).eq('id', s.id).select('id'),
-        )
-        if (updated.length === 0) throw new Error('split not updated')
-      }),
-    )
+  // One RPC: every split lands, or none does (the percents may not pass 100).
+  const setSplits = useAction(async (splits: SplitDraft[]) => {
+    const { error } = await supabase.rpc('set_sector_splits', {
+      p_ledger: ledgerId,
+      p_splits: splits.map((x) => ({ sector_id: x.id, percent: x.percent, amount: x.amount })),
+    })
+    if (error) throw error
   })
   const remove = useAction(async (id: string) => {
     // The delete policy refuses a sector that holds money; that shows up as zero rows, not an error.

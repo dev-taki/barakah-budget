@@ -328,6 +328,11 @@
       "confirm": "Close the month",
       "later": "Later",
       "failed": "Could not close the month. Please try again."
-    }
+    },
+    "splitFixed": "Fixed split {{amount}}",
+    "splitModePercent": "Percent (%)",
+    "splitModeAmount": "Fixed amount (৳)",
+    "splitFixedTotal": "Fixed amounts total {{amount}}; they are set aside first.",
+    "splitFieldAmount": "{{name}} (amount)"
   }
 }

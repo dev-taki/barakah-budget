@@ -52,6 +52,43 @@ describe('suggestAllocation', () => {
   })
 })
 
+describe('suggestAllocation with fixed amounts and bad data', () => {
+  it('takes fixed amounts first, then percents of the remainder, then the leftover to unallocated', () => {
+    const sectors: SectorSplit[] = [
+      { id: 'em', kind: 'emergency', splitPercent: null, splitAmount: 3000 },
+      { id: 'sa', kind: 'sadaqah', splitPercent: 10 },
+      { id: 'in', kind: 'investment', splitPercent: 30 },
+      { id: 'go', kind: 'goal', splitPercent: 20 },
+      { id: 'un', kind: 'unallocated', splitPercent: null },
+    ]
+    const r = suggestAllocation(10000, sectors)
+    expect(r.map((x) => x.amount)).toEqual([3000, 700, 2100, 1400, 2800])
+  })
+
+  it('caps fixed amounts by what remains and never goes negative', () => {
+    const sectors: SectorSplit[] = [
+      { id: 'a', kind: 'emergency', splitPercent: null, splitAmount: 800 },
+      { id: 'b', kind: 'goal', splitPercent: null, splitAmount: 800 },
+      { id: 'un', kind: 'unallocated', splitPercent: null },
+    ]
+    const r = suggestAllocation(1000, sectors)
+    expect(r.map((x) => x.amount)).toEqual([800, 200, 0])
+  })
+
+  it('never emits a negative amount when percents sum to 140', () => {
+    const sectors: SectorSplit[] = [
+      { id: 'a', kind: 'emergency', splitPercent: 40 },
+      { id: 'b', kind: 'sadaqah', splitPercent: 30 },
+      { id: 'c', kind: 'investment', splitPercent: 40 },
+      { id: 'd', kind: 'goal', splitPercent: 30 },
+      { id: 'un', kind: 'unallocated', splitPercent: null },
+    ]
+    const r = suggestAllocation(10000, sectors)
+    expect(r.every((x) => x.amount >= 0)).toBe(true)
+    expect(addMoney(...r.map((x) => x.amount))).toBe(10000)
+  })
+})
+
 describe('emergencyTarget', () => {
   it('is three to six months of spending', () => {
     expect(emergencyTarget(20000)).toEqual({ min: 60000, max: 120000 })

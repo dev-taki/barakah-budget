@@ -80,4 +80,19 @@ describe('SavingsPage', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('১০০%-এর বেশি')
     expect(screen.getByRole('button', { name: 'সংরক্ষণ' })).toBeDisabled()
   })
+
+  it('saves a fixed amount for a sector and percents for the others in one call', async () => {
+    setSplits.mockClear()
+    setup(true)
+    await userEvent.click(screen.getByRole('button', { name: 'ভাগ বদলান' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: /^জরুরি তহবিল:/ }), 'amount')
+    const em = screen.getByLabelText('জরুরি তহবিল (টাকা)')
+    await userEvent.clear(em)
+    await userEvent.type(em, '3000')
+    expect(screen.getByText(/নির্দিষ্ট টাকা মোট/)).toHaveTextContent('৩,০০০')
+    await userEvent.click(screen.getByRole('button', { name: 'সংরক্ষণ' }))
+    const splits = setSplits.mock.calls[0][0] as { id: string; percent: number | null; amount: number | null }[]
+    expect(splits.find((x) => x.id === 'em')).toEqual({ id: 'em', percent: null, amount: 3000 })
+    expect(splits.find((x) => x.id === 'sa')).toEqual({ id: 'sa', percent: 10, amount: null })
+  })
 })

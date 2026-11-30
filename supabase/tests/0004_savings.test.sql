@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(55);
 
 -- Fixtures (as postgres): same cast as 0002.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -68,12 +68,31 @@ select throws_ok($$update sector_entries set created_by = '00000000-0000-0000-00
 select throws_ok($$update sector_entries set sector_id = current_setting('test.house_em')::uuid where note = 'medical'$$,
   '42501', null, 'an entry cannot be moved to another sector');
 select lives_ok($$update sector_entries set note = 'doctor' where note = 'medical'$$, 'an entry''s note can be corrected');
-select lives_ok($$update savings_sectors set name = 'আপদকালীন', target_amount = 60000, split_percent = 45
-  where id = current_setting('test.wife_em')::uuid$$, 'a sector can be renamed, targeted and re-split');
+select lives_ok($$update savings_sectors set name = 'আপদকালীন', target_amount = 60000
+  where id = current_setting('test.wife_em')::uuid$$, 'a sector can be renamed and targeted');
+select throws_ok($$update savings_sectors set split_percent = 45 where id = current_setting('test.wife_em')::uuid$$,
+  '42501', null, 'a split cannot be written directly, only through set_sector_splits');
+select throws_ok($$insert into savings_sectors (ledger_id, name, kind, split_percent) values (current_setting('test.wife_ledger')::uuid, 'Sneaky', 'custom', 90)$$,
+  '42501', null, 'a new sector cannot carry a split');
+select lives_ok(format($$select public.set_sector_splits(current_setting('test.wife_ledger')::uuid,
+  '[{"sector_id":"%s","percent":30},{"sector_id":"%s","amount":3000}]'::jsonb)$$, current_setting('test.wife_em'),
+  (select id from savings_sectors where ledger_id = current_setting('test.wife_ledger')::uuid and kind = 'goal')),
+  'a partner sets a percent and a fixed amount');
+select is((select split_amount from savings_sectors where kind = 'goal' and ledger_id = current_setting('test.wife_ledger')::uuid), 3000::numeric,
+  'the fixed amount is stored');
+select throws_ok(format($$select public.set_sector_splits(current_setting('test.wife_ledger')::uuid,
+  '[{"sector_id":"%s","percent":71}]'::jsonb)$$, current_setting('test.wife_em')),
+  '22023', null, 'percents summing above 100 are refused (30 in em -> 71 + 10 + 30 = 111)');
+select is((select split_percent from savings_sectors where id = current_setting('test.wife_em')::uuid), 30::numeric,
+  'and the refused call changed nothing');
+select throws_ok(format($$select public.set_sector_splits(current_setting('test.wife_ledger')::uuid,
+  '[{"sector_id":"%s","percent":10,"amount":5}]'::jsonb)$$, current_setting('test.wife_em')),
+  '22023', null, 'a sector cannot have both a percent and an amount');
+select throws_ok(format($$select public.set_sector_splits(current_setting('test.wife_ledger')::uuid,
+  '[{"sector_id":"%s","percent":1}]'::jsonb)$$, current_setting('test.house_em')),
+  '42501', null, 'another ledger''s sector is refused');
 select throws_ok($$update savings_sectors set ledger_id = '00000000-0000-0000-0000-00000000c001'
   where id = current_setting('test.wife_em')::uuid$$, '42501', null, 'a sector cannot be moved to another ledger');
-select throws_ok($$update savings_sectors set split_percent = 101 where id = current_setting('test.wife_em')::uuid$$,
-  '23514', null, 'a split above 100 is rejected');
 select lives_ok($$insert into savings_sectors (ledger_id, name, kind, sort) values (current_setting('test.wife_ledger')::uuid, 'Hajj', 'custom', 9)$$,
   'wife adds a custom sector');
 select throws_ok($$insert into savings_sectors (ledger_id, name, kind) values (current_setting('test.wife_ledger')::uuid, 'Another', 'unallocated')$$,
@@ -100,6 +119,9 @@ select lives_ok($$insert into sector_entries (sector_id, month, amount, note) va
   'husband records a household withdrawal');
 select throws_ok($$select public.close_month(current_setting('test.wife_ledger')::uuid, '2026-10-01', '[]'::jsonb)$$,
   '42501', null, 'husband cannot close wife''s personal month');
+select throws_ok(format($$select public.set_sector_splits(current_setting('test.wife_ledger')::uuid,
+  '[{"sector_id":"%s","percent":1}]'::jsonb)$$, current_setting('test.wife_em')),
+  '42501', null, 'husband cannot change wife''s split');
 reset role;
 select is((select count(*)::int from month_closes where ledger_id = current_setting('test.wife_ledger')::uuid), 0,
   'and no close row was written');
@@ -113,6 +135,9 @@ select throws_ok($$insert into sector_entries (sector_id, month, amount) values 
   '42501', null, 'a viewer cannot record an entry');
 select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c001', '2026-10-01', '[]'::jsonb)$$,
   '42501', null, 'a viewer cannot close a month');
+select throws_ok(format($$select public.set_sector_splits('00000000-0000-0000-0000-00000000c001',
+  '[{"sector_id":"%s","percent":1}]'::jsonb)$$, current_setting('test.house_em')),
+  '42501', null, 'a viewer cannot change the split');
 reset role;
 
 -- Stranger sees nothing.
@@ -137,6 +162,8 @@ select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c0
   '22023', null, 'the month must be the first of a month');
 select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c001', '2999-01-01', '[]'::jsonb)$$,
   '22023', null, 'a future month cannot be closed');
+select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c001', date_trunc('month', now())::date, '[]'::jsonb)$$,
+  '22023', null, 'the current month cannot be closed');
 select throws_ok(format($$select public.close_month('00000000-0000-0000-0000-00000000c001', '2026-10-01',
   '[{"sector_id":"%s","amount":0}]'::jsonb)$$, current_setting('test.house_em')),
   '22023', null, 'a zero entry is refused');

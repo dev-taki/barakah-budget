@@ -1,6 +1,6 @@
 export type SectorKind = 'emergency' | 'sadaqah' | 'investment' | 'goal' | 'custom' | 'unallocated';
 
-export type SectorSplit = { id: string; splitPercent: number | null; kind: string };
+export type SectorSplit = { id: string; splitPercent: number | null; splitAmount?: number | null; kind: string };
 export type Allocation = { sectorId: string; amount: number };
 
 const toPaisa = (taka: number): number => Math.round(taka * 100);
@@ -17,22 +17,38 @@ export function percentTotal(percents: number[]): number {
 }
 
 /**
- * Splits what was saved by percent into whole taka per sector. The rounding remainder and any
- * percent nobody claimed go to the unallocated sector, so nothing disappears. A suggestion only.
+ * Splits what was saved into whole taka per sector. Fixed amounts come first, in the order given
+ * and each capped by what remains; percents then apply to what is left after them. The rounding
+ * remainder and any share nobody claimed go to the unallocated sector, so nothing disappears.
+ * Percents that add up past 100 are scaled down, so no amount is ever negative. A suggestion only.
  * Nothing saved (or a loss) suggests nothing.
  */
 export function suggestAllocation(saved: number, sectors: SectorSplit[]): Allocation[] {
   const savedPaisa = toPaisa(saved);
   if (savedPaisa <= 0 || sectors.length === 0) return [];
 
-  const rows = sectors.map((s) => {
-    const hundredths = s.kind === 'unallocated' || s.splitPercent == null ? 0 : Math.round(s.splitPercent * 100);
-    const wholeTaka = Math.floor(Math.floor((savedPaisa * hundredths) / 10000) / 100);
-    return { sectorId: s.id, kind: s.kind, paisa: wholeTaka * 100 };
-  });
-  const remainder = savedPaisa - rows.reduce((acc, r) => acc + r.paisa, 0);
+  const rows = sectors.map((s) => ({ s, sectorId: s.id, kind: s.kind, paisa: 0 }));
+  let remaining = savedPaisa;
+  for (const r of rows) {
+    if (r.kind === 'unallocated' || r.s.splitAmount == null) continue;
+    r.paisa = Math.min(Math.max(toPaisa(r.s.splitAmount), 0), remaining);
+    remaining -= r.paisa;
+  }
+  const base = remaining;
+  const hundredths = (r: (typeof rows)[number]) =>
+    r.kind === 'unallocated' || r.s.splitAmount != null || r.s.splitPercent == null
+      ? 0
+      : Math.max(Math.round(r.s.splitPercent * 100), 0);
+  const denominator = Math.max(rows.reduce((acc, r) => acc + hundredths(r), 0), 10000);
+  for (const r of rows) {
+    const h = hundredths(r);
+    if (h === 0) continue;
+    const wholeTaka = Math.floor(Math.floor((base * h) / denominator) / 100);
+    r.paisa = wholeTaka * 100;
+    remaining -= r.paisa;
+  }
   const sink = rows.find((r) => r.kind === 'unallocated') ?? rows[0];
-  sink.paisa += remainder;
+  sink.paisa += remaining;
   return rows.map((r) => ({ sectorId: r.sectorId, amount: fromPaisa(r.paisa) }));
 }
 
