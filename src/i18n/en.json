@@ -327,7 +327,8 @@
       "tooMuch": "{{amount}} more than you saved is allocated.",
       "confirm": "Close the month",
       "later": "Later",
-      "failed": "Could not close the month. Please try again."
+      "failed": "Could not close the month. Please try again.",
+      "notEnded": "This month has not ended yet. Try again once it has."
     },
     "splitFixed": "Fixed split {{amount}}",
     "splitModePercent": "Percent (%)",

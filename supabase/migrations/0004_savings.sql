@@ -163,6 +163,15 @@ $$;
 revoke all on function set_sector_splits(uuid, jsonb) from public, anon;
 grant execute on function set_sector_splits(uuid, jsonb) to authenticated;
 
+-- Whether a month has ended on the clock of the given timezone at the given instant. The client's
+-- needsMonthClose reads the same clock (the profile timezone), so the prompt and the server agree.
+create function month_has_ended(p_month date, p_tz text, p_at timestamptz) returns boolean
+language sql immutable set search_path = '' as $$
+  select p_month < date_trunc('month', p_at at time zone p_tz)::date;
+$$;
+revoke all on function month_has_ended(date, text, timestamptz) from public, anon;
+grant execute on function month_has_ended(date, text, timestamptz) to authenticated;
+
 -- Closes a month: allocates what was saved across sectors and records the close, atomically.
 -- p_entries is an array of {sector_id, amount, note?}. Runs with the owner's rights because
 -- clients cannot write month_closes, so every check is made here against auth.uid().
@@ -173,6 +182,7 @@ declare
   e jsonb;
   sid uuid;
   amt numeric(12,2);
+  tz text;
 begin
   if uid is null then raise exception 'not signed in' using errcode = '28000'; end if;
   if not public.can_write_ledger(p_ledger) then
@@ -181,9 +191,9 @@ begin
   if extract(day from p_month) <> 1 then
     raise exception 'month must be the first day of a month' using errcode = '22023';
   end if;
-  -- A close cannot be undone, so only a month that has ended in every timezone closes: the month
-  -- still running at UTC-12 (the last place to leave it) and any later one are refused.
-  if p_month >= date_trunc('month', (now() at time zone 'UTC') - interval '12 hours')::date then
+  -- A close cannot be undone, so only a month that has ended on the caller's own clock closes.
+  select coalesce(timezone, 'Asia/Dhaka') into tz from public.profiles where id = uid;
+  if not public.month_has_ended(p_month, coalesce(tz, 'Asia/Dhaka'), now()) then
     raise exception 'this month has not ended yet' using errcode = '22023';
   end if;
   if jsonb_typeof(p_entries) is distinct from 'array' then

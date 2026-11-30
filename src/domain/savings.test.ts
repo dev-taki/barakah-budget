@@ -1,3 +1,4 @@
+import { monthKey } from './month'
 import {
   addMoney,
   emergencyTarget,
@@ -121,5 +122,14 @@ describe('nextMonthToClose', () => {
     expect(nextMonthToClose(months, '2026-11-01', new Set(['2026-09-01']))).toBe('2026-10-01')
     expect(nextMonthToClose(months, '2026-11-01', new Set(['2026-09-01', '2026-10-01']))).toBeNull()
     expect(nextMonthToClose([], '2026-11-01', new Set())).toBeNull()
+  })
+})
+
+describe('needsMonthClose on the profile clock', () => {
+  it('agrees with the server bound at 2026-11-30 18:30 UTC (already December in Dhaka)', () => {
+    const at = new Date('2026-11-30T18:30:00Z')
+    expect(needsMonthClose('2026-11-01', monthKey(at, 'Asia/Dhaka'), new Set())).toBe(true)
+    expect(needsMonthClose('2026-11-01', monthKey(at, 'UTC'), new Set())).toBe(false)
+    expect(needsMonthClose('2026-12-01', monthKey(at, 'Asia/Dhaka'), new Set())).toBe(false)
   })
 })

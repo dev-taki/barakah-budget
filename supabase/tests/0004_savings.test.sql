@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(55);
+select plan(59);
 
 -- Fixtures (as postgres): same cast as 0002.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -162,8 +162,8 @@ select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c0
   '22023', null, 'the month must be the first of a month');
 select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c001', '2999-01-01', '[]'::jsonb)$$,
   '22023', null, 'a future month cannot be closed');
-select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c001', date_trunc('month', now())::date, '[]'::jsonb)$$,
-  '22023', null, 'the current month cannot be closed');
+select throws_ok($$select public.close_month('00000000-0000-0000-0000-00000000c001', date_trunc('month', now() at time zone 'Asia/Dhaka')::date, '[]'::jsonb)$$,
+  '22023', null, 'the current month (Dhaka clock) cannot be closed');
 select throws_ok(format($$select public.close_month('00000000-0000-0000-0000-00000000c001', '2026-10-01',
   '[{"sector_id":"%s","amount":0}]'::jsonb)$$, current_setting('test.house_em')),
   '22023', null, 'a zero entry is refused');
@@ -189,6 +189,15 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","r
 select throws_ok($$insert into month_closes (ledger_id, month) values ('00000000-0000-0000-0000-00000000c001', '2026-09-01')$$,
   '42501', null, 'a client cannot insert a close row directly');
 reset role;
+
+-- The bound is the caller's own clock: 2026-11-30 18:30 UTC is already 1 Dec, 00:30 in Dhaka.
+select ok(public.month_has_ended('2026-11-01', 'Asia/Dhaka', '2026-11-30 18:30+00'),
+  'a month that ended 30 minutes ago in Dhaka (not yet in UTC) has ended for a Dhaka user');
+select ok(not public.month_has_ended('2026-11-01', 'UTC', '2026-11-30 18:30+00'),
+  'the same instant has not ended the month on the UTC clock');
+select ok(not public.month_has_ended('2026-12-01', 'Asia/Dhaka', '2026-11-30 18:30+00'),
+  'the Dhaka current month has not ended');
+select ok(public.month_has_ended('2026-10-01', 'Asia/Dhaka', '2026-11-30 18:30+00'), 'an older month has ended');
 
 select * from finish();
 rollback;

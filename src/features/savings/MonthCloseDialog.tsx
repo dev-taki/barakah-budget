@@ -64,8 +64,9 @@ export default function MonthCloseDialog({
     setError(null)
     try {
       await onSubmit([...byId].map(([sectorId, amount]) => ({ sectorId, amount })))
-    } catch {
-      setError(t('savings.close.failed'))
+    } catch (e) {
+      // 22023: the server's clock says this month has not ended yet.
+      setError(t((e as { code?: string } | null)?.code === '22023' ? 'savings.close.notEnded' : 'savings.close.failed'))
     } finally {
       setBusy(false)
     }

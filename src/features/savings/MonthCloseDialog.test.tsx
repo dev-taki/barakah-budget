@@ -68,4 +68,11 @@ describe('MonthCloseDialog', () => {
     expect(onLater).toHaveBeenCalled()
     expect(onSubmit).not.toHaveBeenCalled()
   })
+
+  it('shows a specific message when the server says the month has not ended', async () => {
+    const onSubmit = vi.fn().mockRejectedValue({ code: '22023' })
+    render(<MonthCloseDialog month="2026-10-01" saved={1000} sectors={sectors} onSubmit={onSubmit} onLater={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'মাস বন্ধ করুন' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('এখনো শেষ হয়নি')
+  })
 })
