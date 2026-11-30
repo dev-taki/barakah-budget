@@ -208,5 +208,51 @@
     "loadFailed": "Could not load the plan. Check your internet and try again.",
     "excessTag": "Seemed high",
     "orderSource": "Source of the spending order"
+  },
+  "expenses": {
+    "title": "This month's spending",
+    "empty": "No spending logged this month yet.",
+    "amountField": "Amount",
+    "nameField": "Item name",
+    "namePlaceholder": "e.g. Rice",
+    "dateField": "Date",
+    "methodField": "Paid with",
+    "planField": "Plan item",
+    "noPlan": "Not in the plan",
+    "method": {
+      "cash": "Cash",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "bank": "Bank",
+      "card": "Card"
+    },
+    "add": "Add expense",
+    "needName": "Give this item a name.",
+    "invalidAmount": "Enter a valid amount, like 500.",
+    "zeroAmount": "Amount must be more than zero",
+    "invalidDate": "Enter a valid date.",
+    "saveFailed": "Could not save. Please try again.",
+    "loadFailed": "Could not load spending. Check your internet and try again.",
+    "loggedBy": "Logged by {{name}}",
+    "formerMember": "{{name}} (former member)",
+    "unknownAuthor": "Unknown"
+  },
+  "transfer": {
+    "title": "Move money",
+    "personalToHousehold": "My account → Household",
+    "householdToPersonal": "Household → My account",
+    "directionField": "Direction",
+    "amountField": "Amount",
+    "dateField": "Date",
+    "send": "Move money",
+    "zeroAmount": "Amount must be more than zero",
+    "invalidAmount": "Enter a valid amount, like 2000.",
+    "invalidDate": "Enter a valid date.",
+    "saveFailed": "Could not move the money. Please try again.",
+    "listTitle": "This month's transfers",
+    "in": "{{amount}} from {{name}}",
+    "out": "{{amount}} to {{name}}",
+    "unknownName": "Other account",
+    "hint": "A transfer shows in both accounts."
   }
 }

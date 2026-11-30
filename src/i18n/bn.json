@@ -208,5 +208,51 @@
     "loadFailed": "পরিকল্পনা আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
     "excessTag": "বেশি মনে হয়েছে",
     "orderSource": "খরচের ক্রমের উৎস"
+  },
+  "expenses": {
+    "title": "এই মাসের খরচ",
+    "empty": "এই মাসে এখনো কোনো খরচ লেখা হয়নি।",
+    "amountField": "টাকার পরিমাণ",
+    "nameField": "জিনিসের নাম",
+    "namePlaceholder": "যেমন: চাল",
+    "dateField": "তারিখ",
+    "methodField": "পরিশোধের মাধ্যম",
+    "planField": "পরিকল্পনার জিনিস",
+    "noPlan": "পরিকল্পনার বাইরে",
+    "method": {
+      "cash": "নগদ",
+      "bkash": "bKash",
+      "nagad": "Nagad",
+      "bank": "ব্যাংক",
+      "card": "কার্ড"
+    },
+    "add": "খরচ যোগ করুন",
+    "needName": "জিনিসের একটা নাম দিন।",
+    "invalidAmount": "সঠিক টাকার পরিমাণ লিখুন, যেমন ৫০০।",
+    "zeroAmount": "টাকার পরিমাণ শূন্যের বেশি হতে হবে",
+    "invalidDate": "সঠিক তারিখ দিন।",
+    "saveFailed": "সংরক্ষণ করা যায়নি। আবার চেষ্টা করুন।",
+    "loadFailed": "খরচ আনা যায়নি। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
+    "loggedBy": "লিখেছেন {{name}}",
+    "formerMember": "{{name}} (সাবেক সদস্য)",
+    "unknownAuthor": "অজানা"
+  },
+  "transfer": {
+    "title": "টাকা সরানো",
+    "personalToHousehold": "আমার হিসাব → সংসার",
+    "householdToPersonal": "সংসার → আমার হিসাব",
+    "directionField": "কোন দিকে",
+    "amountField": "টাকার পরিমাণ",
+    "dateField": "তারিখ",
+    "send": "টাকা সরান",
+    "zeroAmount": "টাকার পরিমাণ শূন্যের বেশি হতে হবে",
+    "invalidAmount": "সঠিক টাকার পরিমাণ লিখুন, যেমন ২০০০।",
+    "invalidDate": "সঠিক তারিখ দিন।",
+    "saveFailed": "টাকা সরানো যায়নি। আবার চেষ্টা করুন।",
+    "listTitle": "এই মাসের টাকা সরানো",
+    "in": "{{name}} থেকে {{amount}}",
+    "out": "{{name}}-এ {{amount}}",
+    "unknownName": "অন্য হিসাব",
+    "hint": "সরানো টাকা দুই হিসাবেই দেখা যাবে।"
   }
 }
