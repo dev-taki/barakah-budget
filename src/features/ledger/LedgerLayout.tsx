@@ -138,6 +138,7 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
         <label className="flex flex-col gap-1 text-sm">
           <span className="text-muted-foreground">{t('ledger.householdPicker')}</span>
           <select
+            aria-label={t('ledger.householdPicker')}
             className="min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base"
             value={household.id}
             onChange={(e) => select(e.target.value)}
