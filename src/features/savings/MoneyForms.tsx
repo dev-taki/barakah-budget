@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { formatTaka, parseAmount } from '@/domain/amount'
 import type { Sector } from './api'
+import { useSectorName } from './sectorName'
 
 const selectClass = 'min-h-11 w-full rounded-lg border border-border bg-background px-3 text-base'
 
@@ -34,6 +35,7 @@ export function WithdrawForm({
   onSave: (v: { sectorId: string; amount: number; note: string }) => Promise<void>
 }) {
   const { t, i18n } = useTranslation()
+  const sectorName = useSectorName()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const [sectorId, setSectorId] = useState('')
   const [amount, setAmount] = useState('')
@@ -63,7 +65,7 @@ export function WithdrawForm({
       <select id="w-sector" className={selectClass} value={chosen?.id ?? ''} onChange={(e) => setSectorId(e.target.value)}>
         {sectors.map((s) => (
           <option key={s.id} value={s.id}>
-            {s.name}
+            {sectorName(s)}
           </option>
         ))}
       </select>
@@ -92,6 +94,7 @@ export function MoveForm({
   onSave: (v: { fromId: string; toId: string; amount: number; note: string }) => Promise<void>
 }) {
   const { t, i18n } = useTranslation()
+  const sectorName = useSectorName()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const [fromId, setFromId] = useState('')
   const [toId, setToId] = useState('')
@@ -121,7 +124,7 @@ export function MoveForm({
       <select id="m-from" className={selectClass} value={from?.id ?? ''} onChange={(e) => setFromId(e.target.value)}>
         {sectors.map((s) => (
           <option key={s.id} value={s.id}>
-            {s.name}
+            {sectorName(s)}
           </option>
         ))}
       </select>
@@ -131,7 +134,7 @@ export function MoveForm({
       <select id="m-to" className={selectClass} value={to?.id ?? ''} onChange={(e) => setToId(e.target.value)}>
         {sectors.map((s) => (
           <option key={s.id} value={s.id}>
-            {s.name}
+            {sectorName(s)}
           </option>
         ))}
       </select>

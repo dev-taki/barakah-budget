@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { lineTotal } from '@/domain/money'
 import { formatTaka, parseAmount } from '@/domain/amount'
 import type { Tier } from '@/domain/classify'
 import { normalizeItemKey } from '@/domain/itemKey'
@@ -50,7 +51,7 @@ function ItemRow({
     <li className="space-y-2 rounded-lg border border-border p-3">
       <div className="flex items-baseline justify-between gap-2">
         <p className="font-medium">{item.name}</p>
-        <p>{formatTaka(item.quantity * item.unitPrice, locale)}</p>
+        <p>{formatTaka(lineTotal(item.quantity, item.unitPrice), locale)}</p>
       </div>
       {!editing && (
         <p className="text-sm text-muted-foreground">
@@ -85,7 +86,16 @@ function ItemRow({
 
 type Pending = { name: string; quantity: number; unitPrice: number }
 
+/**
+ * Unsaved drafts (the add form) belong to one ledger and month: switching either starts a fresh form,
+ * the same way ExpenseForm is keyed.
+ */
 export default function PlanPage() {
+  const { ledgerId, month } = useLedgerContext()
+  return <PlanPageView key={`${ledgerId}:${month}`} />
+}
+
+function PlanPageView() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const { ledgerId, month, canWrite } = useLedgerContext()
@@ -102,7 +112,7 @@ export default function PlanPage() {
 
   const q = parseAmount(qty)
   const p = parseAmount(price)
-  const total = q.ok && p.ok && q.value > 0 ? q.value * p.value : null
+  const total = q.ok && p.ok && q.value > 0 ? lineTotal(q.value, p.value) : null
   const preview = total !== null ? previewAdd(input, { kind: 'plan', amount: total }) : null
 
   function check() {
@@ -229,7 +239,7 @@ export default function PlanPage() {
         <ClassifyDialog
           ledgerId={ledgerId}
           itemName={pending.name}
-          itemTotal={pending.quantity * pending.unitPrice}
+          itemTotal={lineTotal(pending.quantity, pending.unitPrice)}
           input={input}
           onDone={(r) => void finish(r)}
           onCancel={() => setPending(null)}

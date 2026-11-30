@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { Tier } from '@/domain/classify'
-import { ledgerMonthKey, nextMonthStart } from '@/features/ledger/api'
+import { nextMonthStart } from '@/features/ledger/api'
 import { supabase } from '@/lib/supabase'
 
 export type PaymentMethod = 'cash' | 'bkash' | 'nagad' | 'bank' | 'card'
@@ -79,7 +79,7 @@ export function useAuthorNames(householdId: string | undefined) {
   })
 }
 
-export function useAddExpense(ledgerId: string, month: string) {
+export function useAddExpense(ledgerId: string) {
   const queryClient = useQueryClient()
   return useMutation({
     // created_by is filled by the database (auth.uid()) and is immutable, so it is never sent.
@@ -100,10 +100,11 @@ export function useAddExpense(ledgerId: string, month: string) {
           .select('id'),
       )
     },
+    // Prefix keys: the expense may be dated in another month than the one on screen.
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: expensesKey(ledgerId, month) }),
-        queryClient.invalidateQueries({ queryKey: ledgerMonthKey(ledgerId, month) }),
+        queryClient.invalidateQueries({ queryKey: ['expenses', ledgerId] }),
+        queryClient.invalidateQueries({ queryKey: ['ledger-month', ledgerId] }),
       ])
     },
   })

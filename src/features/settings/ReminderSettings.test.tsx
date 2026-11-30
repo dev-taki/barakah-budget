@@ -80,6 +80,33 @@ describe('ReminderSettings', () => {
   })
 })
 
+describe('ReminderSettings email-only note', () => {
+  beforeEach(() => {
+    vi.mocked(push.pushBlocker).mockReturnValue(null)
+    vi.mocked(push.subscribeToPush).mockReset()
+  })
+
+  it('explains that email needs the operator\'s setup when email is the only channel', () => {
+    renderIt()
+    expect(screen.getByText(/Resend/)).toBeInTheDocument()
+  })
+
+  it('drops the note once push is on', async () => {
+    vi.mocked(push.subscribeToPush).mockResolvedValue(undefined as never)
+    const user = userEvent.setup()
+    renderIt()
+    await user.click(screen.getByLabelText('ফোন বা ব্রাউজারে বিজ্ঞপ্তি'))
+    await waitFor(() => expect(screen.queryByText(/Resend/)).not.toBeInTheDocument())
+  })
+
+  it('shows no note when email is off', async () => {
+    const user = userEvent.setup()
+    renderIt()
+    await user.click(screen.getByLabelText('ইমেইলে'))
+    expect(screen.queryByText(/Resend/)).not.toBeInTheDocument()
+  })
+})
+
 describe('snapReminderTime', () => {
   it('snaps to five-minute steps and never past 23:50', () => {
     expect(api.snapReminderTime('21:03')).toBe('21:00')

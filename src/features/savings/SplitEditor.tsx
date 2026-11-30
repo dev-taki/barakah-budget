@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { formatTaka, parseAmount } from '@/domain/amount'
 import { addMoney, percentTotal } from '@/domain/savings'
 import type { Sector, SplitDraft } from './api'
+import { useSectorName } from './sectorName'
 
 const MAX_PERCENT = 100
 type Mode = 'percent' | 'amount'
@@ -23,6 +24,7 @@ export default function SplitEditor({
   onCancel: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const sectorName = useSectorName()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const pct = (n: number) => `${new Intl.NumberFormat(locale === 'en' ? 'en-BD' : 'bn-BD', { maximumFractionDigits: 2 }).format(n)}%`
   const editable = sectors.filter((s) => s.kind !== 'unallocated')
@@ -77,7 +79,7 @@ export default function SplitEditor({
         return (
           <div key={s.id} className="space-y-1">
             <label htmlFor={`split-${s.id}`} className="text-sm font-medium">
-              {t(mode === 'amount' ? 'savings.splitFieldAmount' : 'savings.splitField', { name: s.name })}
+              {t(mode === 'amount' ? 'savings.splitFieldAmount' : 'savings.splitField', { name: sectorName(s) })}
             </label>
             <div className="flex gap-2">
               <Input
@@ -87,7 +89,7 @@ export default function SplitEditor({
                 onChange={(e) => setFields({ ...fields, [s.id]: e.target.value })}
               />
               <select
-                aria-label={`${s.name}: ${t('savings.splitModePercent')} / ${t('savings.splitModeAmount')}`}
+                aria-label={`${sectorName(s)}: ${t('savings.splitModePercent')} / ${t('savings.splitModeAmount')}`}
                 className="min-h-11 rounded-lg border border-border bg-background px-2 text-base"
                 value={mode}
                 onChange={(e) => setModes({ ...modes, [s.id]: e.target.value as Mode })}

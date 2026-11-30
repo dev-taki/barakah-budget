@@ -143,6 +143,11 @@ function Form({ initial }: { initial: Settings }) {
             </p>
           )}
         </div>
+        {/* Email needs the operator's Resend setup, which the app cannot see; with email as the
+            only channel a reminder may never arrive, so say so and point at push. */}
+        {form.remindersEnabled && form.reminderEmail && !form.reminderPush && (
+          <p className="rounded-lg bg-muted p-3 text-sm">{t('reminders.emailOnlyNote')}</p>
+        )}
       </div>
 
       {save.isError && (

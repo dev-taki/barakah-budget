@@ -89,7 +89,16 @@ function KindToggle({ value, disabled, onChange }: { value: IncomeKind; disabled
   )
 }
 
+/**
+ * Unsaved drafts (the new income line and the saving-goal draft) belong to one ledger and month: switching either starts a fresh form,
+ * the same way ExpenseForm is keyed.
+ */
 export default function IncomeEditor() {
+  const { ledgerId, month } = useLedgerContext()
+  return <IncomeEditorView key={`${ledgerId}:${month}`} />
+}
+
+function IncomeEditorView() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const { ledgerId, month, canWrite } = useLedgerContext()

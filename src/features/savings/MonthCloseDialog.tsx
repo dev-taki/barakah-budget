@@ -5,6 +5,7 @@ import { Input } from '@/components/ui/input'
 import { formatTaka, parseAmount } from '@/domain/amount'
 import { addMoney, suggestAllocation } from '@/domain/savings'
 import type { CloseEntry, Sector } from './api'
+import { useSectorName } from './sectorName'
 
 /** Reads an allocation field: empty means 0; anything unparseable is null. */
 function amountOf(text: string): number | null {
@@ -31,6 +32,7 @@ export default function MonthCloseDialog({
   onLater: () => void
 }) {
   const { t, i18n } = useTranslation()
+  const sectorName = useSectorName()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const titleId = useId()
   const [fields, setFields] = useState<Record<string, string>>(() => {
@@ -96,7 +98,7 @@ export default function MonthCloseDialog({
             {sectors.map((s) => (
               <li key={s.id} className="space-y-1">
                 <label className="text-sm font-medium" htmlFor={`close-${s.id}`}>
-                  {s.name}
+                  {sectorName(s)}
                 </label>
                 <Input
                   id={`close-${s.id}`}

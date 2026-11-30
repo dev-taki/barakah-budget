@@ -10,6 +10,7 @@ import { useLedgerContext } from '@/features/ledger/context'
 import { useAverageSpent, useSectorActions, useSectors, type Sector, type SectorPatch } from './api'
 import { MoveForm, WithdrawForm } from './MoneyForms'
 import SplitEditor from './SplitEditor'
+import { hasSeededName, useSectorName } from './sectorName'
 import SunnahTemplate from './SunnahTemplate'
 
 function useFormat() {
@@ -37,8 +38,9 @@ function SectorRow({
 }) {
   const { t } = useTranslation()
   const fmt = useFormat()
+  const label = useSectorName()(sector)
   const [editing, setEditing] = useState(false)
-  const [name, setName] = useState(sector.name)
+  const [name, setName] = useState(label)
   const [target, setTarget] = useState(sector.targetAmount == null ? '' : String(sector.targetAmount))
   const [error, setError] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -61,7 +63,9 @@ function SectorRow({
     setBusy(true)
     setError(null)
     try {
-      await onUpdate({ name: trimmed, targetAmount })
+      // An untouched default name stays the seeded one, so it keeps following the language.
+      const keepDefault = hasSeededName(sector) && trimmed === label
+      await onUpdate(keepDefault ? { targetAmount } : { name: trimmed, targetAmount })
       setEditing(false)
     } catch {
       setError(t('savings.saveFailed'))
@@ -85,7 +89,7 @@ function SectorRow({
   return (
     <li className="space-y-2 rounded-lg border border-border p-3">
       <div className="flex items-baseline justify-between gap-2">
-        <p className="font-medium">{sector.name}</p>
+        <p className="font-medium">{label}</p>
         <p>{t('savings.balance', { amount: fmt.money(sector.balance) })}</p>
       </div>
 
@@ -93,7 +97,7 @@ function SectorRow({
         <div className="space-y-1">
           <div
             role="progressbar"
-            aria-label={sector.name}
+            aria-label={label}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-valuenow={Math.round(progress)}
@@ -183,7 +187,7 @@ function SectorRow({
       {confirmDelete && (
         <ConfirmDialog
           title={t('savings.deleteTitle')}
-          body={t('savings.deleteBody', { name: sector.name })}
+          body={t('savings.deleteBody', { name: label })}
           confirmLabel={t('savings.delete')}
           busy={busy}
           onConfirm={() => void remove()}
@@ -240,9 +244,9 @@ export default function SavingsPage() {
   const list = sectors.data ?? []
 
   async function applySunnah() {
-    const familyName = t('savings.sunnah.familySector')
-    let familyId = list.find((s) => s.kind === 'custom' && s.name === familyName)?.id
-    if (!familyId) familyId = await actions.addCustom.mutateAsync(familyName)
+    // The family sector is found by its kind, whatever it is called now or in which language.
+    let familyId = list.find((s) => s.kind === 'family')?.id
+    if (!familyId) familyId = await actions.addFamily.mutateAsync()
     const thirds = new Map<string, number>([[familyId, 33.33]])
     for (const s of list) {
       if (s.kind === 'sadaqah') thirds.set(s.id, 33.33)

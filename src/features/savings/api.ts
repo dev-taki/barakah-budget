@@ -4,6 +4,7 @@ import type { SectorKind } from '@/domain/savings'
 import { nextMonthStart } from '@/features/ledger/api'
 import { shiftMonth } from '@/features/ledger/month'
 import { supabase } from '@/lib/supabase'
+import { SEEDED_SECTOR_NAMES } from './sectorName'
 
 export type Sector = {
   id: string
@@ -117,6 +118,18 @@ export function useSectorActions(ledgerId: string, month: string) {
     )
     return row.id as string
   })
+  // The Sunnah template's family sector: marked by its kind, stored under its seeded name so it
+  // shows in the reader's language until someone renames it.
+  const addFamily = useAction(async (): Promise<string> => {
+    const row = ok(
+      await supabase
+        .from('savings_sectors')
+        .insert({ ledger_id: ledgerId, name: SEEDED_SECTOR_NAMES.family, kind: 'family', sort: 6 })
+        .select('id')
+        .single(),
+    )
+    return row.id as string
+  })
   const update = useAction(async ({ id, patch }: { id: string; patch: SectorPatch }) => {
     const row: Record<string, unknown> = {}
     if (patch.name !== undefined) row.name = patch.name
@@ -157,7 +170,7 @@ export function useSectorActions(ledgerId: string, month: string) {
         .select('id'),
     )
   })
-  return { addCustom, update, setSplits, remove, withdraw, move }
+  return { addCustom, addFamily, update, setSplits, remove, withdraw, move }
 }
 
 export type CloseEntry = { sectorId: string; amount: number; note?: string }
