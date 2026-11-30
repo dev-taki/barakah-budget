@@ -62,7 +62,10 @@ describe('ReminderSettings', () => {
   it('saves the changed time', async () => {
     const user = userEvent.setup()
     renderIt()
-    fireEvent.change(screen.getByLabelText('সময়'), { target: { value: '20:30' } })
+    const time = screen.getByLabelText('সময়')
+    expect(time).toHaveAttribute('step', '300')
+    expect(time).toHaveAttribute('max', '23:50')
+    fireEvent.change(time, { target: { value: '20:33' } })
     await user.click(screen.getByRole('button', { name: 'সংরক্ষণ করুন' }))
     expect(mutate).toHaveBeenCalledWith(expect.objectContaining({ reminderTime: '20:30' }), expect.anything())
   })
@@ -74,6 +77,15 @@ describe('ReminderSettings', () => {
     await user.click(screen.getByLabelText('ফোন বা ব্রাউজারে বিজ্ঞপ্তি'))
     await waitFor(() => expect(screen.getByRole('alert')).toBeInTheDocument())
     expect(screen.getByLabelText('ফোন বা ব্রাউজারে বিজ্ঞপ্তি')).not.toBeChecked()
+  })
+})
+
+describe('snapReminderTime', () => {
+  it('snaps to five-minute steps and never past 23:50', () => {
+    expect(api.snapReminderTime('21:03')).toBe('21:00')
+    expect(api.snapReminderTime('21:00')).toBe('21:00')
+    expect(api.snapReminderTime('23:59')).toBe('23:50')
+    expect(api.snapReminderTime('00:02')).toBe('00:00')
   })
 })
 

@@ -6,6 +6,14 @@
 
 alter table profiles add constraint profiles_locale_check check (locale in ('bn', 'en'));
 
+-- Cron ticks every five minutes and due-ness looks only at the current local date, so the last
+-- tick of a local day is 23:55 and a time later than 23:50 could never fire. Five-minute steps
+-- from 00:00 to 23:50 are the times that always do.
+alter table profiles add constraint profiles_reminder_time_check check (
+  extract(minute from reminder_time)::int % 5 = 0
+  and extract(second from reminder_time) = 0
+  and reminder_time <= '23:50');
+
 create function validate_profile_timezone() returns trigger
 language plpgsql set search_path = '' as $$
 begin
@@ -98,8 +106,29 @@ language sql security definer set search_path = '' as $$
   on conflict do nothing;
 $$;
 
-revoke all on function due_reminders(timestamptz), mark_reminded(uuid, date) from public, anon, authenticated;
-grant execute on function due_reminders(timestamptz), mark_reminded(uuid, date) to service_role;
+-- The Edge Function claims a user before sending, so overlapping runs cannot both send, and
+-- releases the claim only when every attempted channel failed so the next run retries.
+-- claim_reminder is true only for the call that inserted the row.
+create function claim_reminder(p_user uuid, p_local_date date) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare inserted int;
+begin
+  insert into public.reminder_log (user_id, local_date) values (p_user, p_local_date)
+  on conflict do nothing;
+  get diagnostics inserted = row_count;
+  return inserted = 1;
+end;
+$$;
+
+create function release_reminder(p_user uuid, p_local_date date) returns void
+language sql security definer set search_path = '' as $$
+  delete from public.reminder_log where user_id = p_user and local_date = p_local_date;
+$$;
+
+revoke all on function due_reminders(timestamptz), mark_reminded(uuid, date),
+  claim_reminder(uuid, date), release_reminder(uuid, date) from public, anon, authenticated;
+grant execute on function due_reminders(timestamptz), mark_reminded(uuid, date),
+  claim_reminder(uuid, date), release_reminder(uuid, date) to service_role;
 
 -- Schedule --------------------------------------------------------------------------------
 

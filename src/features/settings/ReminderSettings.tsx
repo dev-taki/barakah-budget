@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { timezoneOptions, useReminderSettings, useSaveReminderSettings, type ReminderSettings as Settings } from './api'
+import { snapReminderTime, timezoneOptions, useReminderSettings, useSaveReminderSettings, type ReminderSettings as Settings } from './api'
 import { pushBlocker, subscribeToPush, unsubscribeFromPush } from './push'
 
 const VAPID_PUBLIC_KEY = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined
@@ -88,9 +88,11 @@ function Form({ initial }: { initial: Settings }) {
           <span className="text-sm">{t('reminders.time')}</span>
           <Input
             type="time"
+            step={300}
+            max="23:50"
             value={form.reminderTime}
             disabled={!form.remindersEnabled}
-            onChange={(e) => e.target.value && change({ reminderTime: e.target.value })}
+            onChange={(e) => e.target.value && change({ reminderTime: snapReminderTime(e.target.value) })}
           />
         </label>
 

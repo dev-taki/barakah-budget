@@ -11,6 +11,14 @@ export type ReminderSettings = {
   reminderPush: boolean
 }
 
+/** Reminder times are five-minute steps from 00:00 to 23:50 (the database enforces the same). */
+export function snapReminderTime(value: string): string {
+  const [h, m] = value.split(':').map(Number)
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return '21:00'
+  const total = Math.min(h * 60 + Math.floor(m / 5) * 5, 23 * 60 + 50)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
 export const DEFAULT_TIMEZONE = 'Asia/Dhaka'
 
 const FALLBACK_ZONES = [
@@ -62,7 +70,7 @@ export function useReminderSettings() {
       if (error) throw error
       return {
         remindersEnabled: data.reminders_enabled as boolean,
-        reminderTime: String(data.reminder_time).slice(0, 5),
+        reminderTime: snapReminderTime(String(data.reminder_time).slice(0, 5)),
         timezone: data.timezone as string,
         reminderEmail: data.reminder_email as boolean,
         reminderPush: data.reminder_push as boolean,

@@ -1,4 +1,4 @@
-import { channelsFor, isGoneStatus, reminderMessage, shouldMarkReminded } from './logic'
+import { channelsFor, isGoneStatus, reminderMessage, shouldRelease, shouldSend } from './logic'
 
 describe('reminderMessage', () => {
   it('uses the Bangla copy', () => {
@@ -24,15 +24,25 @@ describe('channelsFor', () => {
   })
 })
 
-describe('shouldMarkReminded', () => {
-  it('marks when nothing was enabled', () => {
-    expect(shouldMarkReminded([])).toBe(true)
+describe('shouldRelease', () => {
+  it('keeps the claim when nothing was enabled', () => {
+    expect(shouldRelease([])).toBe(false)
   })
-  it('marks when at least one channel succeeded', () => {
-    expect(shouldMarkReminded([{ channel: 'email', ok: false }, { channel: 'push', ok: true }])).toBe(true)
+  it('keeps the claim when at least one channel succeeded', () => {
+    expect(shouldRelease([{ channel: 'email', ok: false }, { channel: 'push', ok: true }])).toBe(false)
   })
-  it('does not mark when every attempted channel failed', () => {
-    expect(shouldMarkReminded([{ channel: 'email', ok: false }])).toBe(false)
+  it('releases the claim when every attempted channel failed, so the next run retries', () => {
+    expect(shouldRelease([{ channel: 'email', ok: false }])).toBe(true)
+    expect(shouldRelease([{ channel: 'email', ok: false }, { channel: 'push', ok: false }])).toBe(true)
+  })
+})
+
+describe('shouldSend', () => {
+  it('sends only when this run won the claim', () => {
+    expect(shouldSend(true)).toBe(true)
+    expect(shouldSend(false)).toBe(false)
+    expect(shouldSend(null)).toBe(false)
+    expect(shouldSend(undefined)).toBe(false)
   })
 })
 

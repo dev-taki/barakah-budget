@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(48);
 
 -- Fixtures (as postgres): same cast as 0002/0004.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -148,6 +148,41 @@ select throws_ok($$update profiles set timezone = 'Mars/Olympus' where id = '000
   '22023', null, 'an unknown timezone is refused');
 select throws_ok($$update profiles set locale = 'fr' where id = '00000000-0000-0000-0000-00000000a001'$$,
   '23514', null, 'an unsupported locale is refused');
+reset role;
+
+-- Reminder times are five-minute steps up to 23:50 (the last cron tick of a day is 23:55).
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select throws_ok($$update profiles set reminder_time = '23:59' where id = '00000000-0000-0000-0000-00000000a001'$$,
+  '23514', null, '23:59 is refused');
+select throws_ok($$update profiles set reminder_time = '23:55' where id = '00000000-0000-0000-0000-00000000a001'$$,
+  '23514', null, '23:55 (on the grid but past the last safe tick) is refused');
+select throws_ok($$update profiles set reminder_time = '21:03' where id = '00000000-0000-0000-0000-00000000a001'$$,
+  '23514', null, 'a time off the five-minute grid is refused');
+select lives_ok($$update profiles set reminder_time = '23:50' where id = '00000000-0000-0000-0000-00000000a001'$$,
+  '23:50 is accepted');
+reset role;
+set local role service_role;
+select ok(not public.is_due('00000000-0000-0000-0000-00000000a001', '2026-12-02 23:49Z'),
+  'a 23:50 reminder is not due at 23:49 local (London after the earlier zone change)');
+select ok(public.is_due('00000000-0000-0000-0000-00000000a001', '2026-12-02 23:50Z'),
+  'a 23:50 reminder is due at 23:50 local');
+
+-- Claim before sending: one winner per user and local date; a release reopens it.
+select is(public.claim_reminder('00000000-0000-0000-0000-00000000a002', '2026-12-05'), true, 'the first claim wins');
+select is(public.claim_reminder('00000000-0000-0000-0000-00000000a002', '2026-12-05'), false,
+  'a second claim for the same user and date loses');
+select ok(not public.is_due('00000000-0000-0000-0000-00000000a002', '2026-12-05 15:01Z'),
+  'a claimed user is not due');
+select lives_ok($$select public.release_reminder('00000000-0000-0000-0000-00000000a002', '2026-12-05')$$,
+  'the claim is released');
+select is(public.claim_reminder('00000000-0000-0000-0000-00000000a002', '2026-12-05'), true,
+  'after a release the user can be claimed again');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select throws_ok($$select public.claim_reminder('00000000-0000-0000-0000-00000000a002', '2026-12-06')$$, '42501', null,
+  'an authenticated caller cannot claim or release');
 reset role;
 
 -- The schedule is installed.

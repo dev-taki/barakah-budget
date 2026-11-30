@@ -47,12 +47,17 @@ export function channelsFor(row: Pick<DueRow, 'email' | 'want_email' | 'want_pus
 export type ChannelResult = { channel: Channel; ok: boolean }
 
 /**
- * A user is marked reminded when at least one channel got through, or when there was nothing
- * to try (every channel off). If every attempted channel failed, leave them due so the next
- * five-minute run retries.
+ * A user is claimed before anything is sent, so the claim stays when at least one channel got
+ * through or there was nothing to try (every channel off). It is released only when every
+ * attempted channel failed, so the next five-minute run retries.
  */
-export function shouldMarkReminded(attempted: ChannelResult[]): boolean {
-  return attempted.length === 0 || attempted.some((r) => r.ok)
+export function shouldRelease(attempted: ChannelResult[]): boolean {
+  return attempted.length > 0 && attempted.every((r) => !r.ok)
+}
+
+/** Sends only for the call that won the claim; a lost claim means another run has this user. */
+export function shouldSend(claimed: boolean | null | undefined): boolean {
+  return claimed === true
 }
 
 /** Web-push answers 404 or 410 once a subscription is gone for good. */
