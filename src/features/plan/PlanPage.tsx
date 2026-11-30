@@ -9,6 +9,7 @@ import { previewAdd } from '@/domain/status'
 import { useLedgerStatus } from '@/features/ledger/api'
 import { useLedgerContext } from '@/features/ledger/context'
 import { usePlanActions, usePlanItems, type PlanItem } from './api'
+import SourcesSheet from './SourcesSheet'
 import ClassifyDialog, { type ClassifyResult } from './ClassifyDialog'
 
 const text = (n: number) => String(n)
@@ -88,7 +89,7 @@ export default function PlanPage() {
   const { t, i18n } = useTranslation()
   const locale = i18n.language === 'en' ? 'en' : 'bn'
   const { ledgerId, month, canWrite } = useLedgerContext()
-  const { input } = useLedgerStatus(ledgerId, month)
+  const { input, isLoading: statusLoading } = useLedgerStatus(ledgerId, month)
   const items = usePlanItems(ledgerId, month)
   const actions = usePlanActions(ledgerId, month)
 
@@ -97,6 +98,7 @@ export default function PlanPage() {
   const [price, setPrice] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
+  const [showOrder, setShowOrder] = useState(false)
 
   const q = parseAmount(qty)
   const p = parseAmount(price)
@@ -104,6 +106,7 @@ export default function PlanPage() {
   const preview = total !== null ? previewAdd(input, { kind: 'plan', amount: total }) : null
 
   function check() {
+    if (statusLoading) return
     if (!name.trim()) return setError(t('plan.needName'))
     if (!q.ok || q.value <= 0) return setError(t('plan.invalidQuantity'))
     if (!p.ok) return setError(t('plan.invalidPrice'))
@@ -163,7 +166,20 @@ export default function PlanPage() {
   return (
     <div className="flex flex-col gap-4">
       <h2 className="text-lg font-semibold">{t('plan.title')}</h2>
-      <p className="text-sm text-muted-foreground">{t('plan.orderNote')}</p>
+      <div className="space-y-2">
+        <div className="flex items-start gap-2">
+          <p className="flex-1 text-sm text-muted-foreground">{t('plan.orderNote')}</p>
+          <Button
+            variant="ghost"
+            aria-label={t('plan.orderSource')}
+            aria-expanded={showOrder}
+            onClick={() => setShowOrder((s) => !s)}
+          >
+            ⓘ
+          </Button>
+        </div>
+        {showOrder && <SourcesSheet question="order" onClose={() => setShowOrder(false)} />}
+      </div>
 
       {canWrite && (
         <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border p-3">
@@ -178,7 +194,7 @@ export default function PlanPage() {
               <p>{t('plan.preview', { amount: formatTaka(preview.plannedLeft, locale) })}</p>
             </div>
           )}
-          <Button onClick={check}>{t('plan.check')}</Button>
+          <Button disabled={statusLoading} onClick={check}>{t('plan.check')}</Button>
           {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         </div>
       )}

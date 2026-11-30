@@ -141,4 +141,11 @@ describe('ClassifyDialog', () => {
     await user.click(screen.getByRole('button', { name: 'এই নিয়মের উৎস' }))
     expect(screen.getAllByText(/আপনার নিজের নিয়ম/).length).toBeGreaterThan(1)
   })
+
+  it('shows the al-Shatibi source for the tier on tap', async () => {
+    const { user } = setup()
+    await answerWant(user)
+    await user.click(screen.getByRole('button', { name: 'এই স্তরের উৎস' }))
+    expect(screen.getByText(QUESTION_SOURCES.want.citation!)).toBeInTheDocument()
+  })
 })

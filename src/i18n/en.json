@@ -177,7 +177,8 @@
     "saveFailed": "Could not save. Please try again.",
     "reask": "Check again",
     "remembered": "You checked this item before, so we are not asking again.",
-    "loading": "Looking…"
+    "loading": "Looking…",
+    "tierSource": "Source of this tier"
   },
   "plan": {
     "title": "This month's plan",
@@ -205,6 +206,7 @@
     "delete": "Delete",
     "saveFailed": "Could not save. Please try again.",
     "loadFailed": "Could not load the plan. Check your internet and try again.",
-    "excessTag": "Seemed high"
+    "excessTag": "Seemed high",
+    "orderSource": "Source of the spending order"
   }
 }

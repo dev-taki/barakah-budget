@@ -24,13 +24,31 @@ function toAnswers(d: Draft): Answers | null {
   return a
 }
 
+const TIER_SOURCE: Record<Tier, 'risk' | 'hardship' | 'want'> = {
+  necessity: 'risk',
+  need: 'hardship',
+  want: 'want',
+}
+
 function TierBadge({ tier }: { tier: Tier }) {
   const { t } = useTranslation()
+  const [showSource, setShowSource] = useState(false)
   return (
-    <p className="flex items-baseline gap-2">
-      <span className="text-xl font-semibold">{t(`classify.tier.${tier}`)}</span>
-      <span className="text-sm text-muted-foreground">{t(`classify.tierClassical.${tier}`)}</span>
-    </p>
+    <div className="space-y-2">
+      <p className="flex items-baseline gap-2">
+        <span className="text-xl font-semibold">{t(`classify.tier.${tier}`)}</span>
+        <span className="text-sm text-muted-foreground">{t(`classify.tierClassical.${tier}`)}</span>
+        <Button
+          variant="ghost"
+          aria-label={t('classify.tierSource')}
+          aria-expanded={showSource}
+          onClick={() => setShowSource((s) => !s)}
+        >
+          ⓘ
+        </Button>
+      </p>
+      {showSource && <SourcesSheet question={TIER_SOURCE[tier]} onClose={() => setShowSource(false)} />}
+    </div>
   )
 }
 
