@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(29);
 
 -- Fixtures (as the postgres superuser; the auth.users trigger creates profiles and personal ledgers).
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -22,6 +22,8 @@ insert into ledgers (id, kind, household_id) values
 insert into household_invites (household_id, role, token, expires_at) values
   ('00000000-0000-0000-0000-00000000b001', 'viewer', 'tok-1', now() + interval '1 day');
 
+select set_config('test.wife_ledger', (select id::text from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), true);
+
 -- Signup trigger
 select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000a001'), 'Amina',
   'profile display name comes from metadata');
@@ -35,6 +37,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","r
 select is((select count(*)::int from ledgers where kind = 'personal'), 1, 'wife sees exactly her personal ledger');
 select is((select count(*)::int from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), 1, 'and it is hers');
 select ok(public.can_write_ledger('00000000-0000-0000-0000-00000000c001'), 'wife can write the household ledger');
+select ok(public.can_write_ledger(current_setting('test.wife_ledger')::uuid), 'wife can write her personal ledger');
 select is((select count(*)::int from household_member_names where household_id = '00000000-0000-0000-0000-00000000b001'), 3,
   'wife sees the names of her household members');
 select is((select count(*)::int from profiles), 1, 'profiles table itself stays self-only');
@@ -49,6 +52,8 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","r
 select is((select count(*)::int from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), 0, 'husband sees none of wife''s personal ledger');
 select is((select count(*)::int from ledgers where kind = 'personal'), 1, 'husband sees only his own personal ledger');
 select ok(public.can_write_ledger('00000000-0000-0000-0000-00000000c001'), 'husband can write the household ledger');
+select ok(not public.can_read_ledger(current_setting('test.wife_ledger')::uuid), 'husband cannot read wife''s personal ledger');
+select ok(not public.can_write_ledger(current_setting('test.wife_ledger')::uuid), 'husband cannot write wife''s personal ledger');
 select is((select count(*)::int from household_invites), 0, 'a non-owner partner does not see invites');
 reset role;
 
@@ -58,6 +63,7 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a003","r
 select is((select count(*)::int from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), 0, 'viewer sees none of wife''s personal ledger');
 select ok(public.can_read_ledger('00000000-0000-0000-0000-00000000c001'), 'viewer can read the household ledger');
 select ok(not public.can_write_ledger('00000000-0000-0000-0000-00000000c001'), 'viewer cannot write the household ledger');
+select ok(not public.can_write_ledger(current_setting('test.wife_ledger')::uuid), 'viewer cannot write wife''s personal ledger');
 reset role;
 
 -- Stranger
@@ -65,6 +71,12 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a004","role":"authenticated"}';
 select is((select count(*)::int from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), 0, 'stranger sees none of wife''s personal ledger');
 select ok(not public.can_read_ledger('00000000-0000-0000-0000-00000000c001'), 'stranger cannot read the household ledger');
+select ok(not public.can_write_ledger(current_setting('test.wife_ledger')::uuid), 'stranger cannot write wife''s personal ledger');
+select is((select count(*)::int from household_member_names where household_id = '00000000-0000-0000-0000-00000000b001'), 0,
+  'stranger sees no names from wife''s household');
+select is((select count(*)::int from household_member_names where household_id <> '00000000-0000-0000-0000-00000000b002'), 0,
+  'stranger sees no names outside their own household');
+select is((select count(*)::int from household_member_names), 1, 'stranger sees only their own name');
 reset role;
 
 -- Membership constraints
