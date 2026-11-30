@@ -148,3 +148,20 @@ $$;
 
 revoke all on function household_author_names(uuid) from public, anon;
 grant execute on function household_author_names(uuid) to authenticated;
+
+-- created_by is the authorship record that household_author_names reads; no one may rewrite it
+-- after insert (the update policies only check ledger access, so a partner otherwise could).
+create function forbid_created_by_change() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if new.created_by is distinct from old.created_by then
+    raise exception 'created_by cannot be changed' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger plan_items_created_by_immutable before update on plan_items
+  for each row execute function forbid_created_by_change();
+create trigger expenses_created_by_immutable before update on expenses
+  for each row execute function forbid_created_by_change();

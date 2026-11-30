@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(30);
+select plan(34);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000a001', 'wife@example.com', '{"display_name":"Amina"}'),
@@ -17,6 +17,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
 select set_config('test.h', public.create_household('আমাদের সংসার')::text, true);
+select set_config('test.hl', (select id::text from public.ledgers where household_id = current_setting('test.h')::uuid), true);
 select is((select owner_id from public.households where id = current_setting('test.h')::uuid),
   '00000000-0000-0000-0000-00000000a001'::uuid, 'creator is the owner');
 select is((select role from public.household_members where household_id = current_setting('test.h')::uuid
@@ -87,13 +88,26 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
-select is((select count(*)::int from public.expenses where ledger_id = (select id from public.ledgers where kind = 'household')), 0,
+select is((select count(*)::int from public.expenses where ledger_id = current_setting('test.hl')::uuid), 0,
   'the removed husband sees nothing');
 select throws_ok($$insert into public.expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
-  values ((select id from public.ledgers where kind = 'household'), '2026-11-03', 'x', 'x', 1, 'cash', 'want')$$,
+  values (current_setting('test.hl')::uuid, '2026-11-03', 'x', 'x', 1, 'cash', 'want')$$,
   '42501', null, 'and cannot write');
 select throws_ok($$select public.remove_member(current_setting('test.h')::uuid, '00000000-0000-0000-0000-00000000a003')$$,
   null, null, 'a non-owner cannot remove members');
+reset role;
+
+-- created_by is immutable, so a partner cannot re-attribute entries or probe other users' names.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select lives_ok($$insert into public.plan_items (ledger_id, month, name, item_key, quantity, unit_price, tier)
+  values (current_setting('test.hl')::uuid, '2026-11-01', 'Rice', 'rice', 1, 100, 'necessity')$$, 'wife plans a household item');
+select throws_ok($$update public.expenses set created_by = '00000000-0000-0000-0000-00000000a004' where item_key = 'fish'$$,
+  '42501', null, 'created_by on an expense cannot be changed');
+select throws_ok($$update public.plan_items set created_by = '00000000-0000-0000-0000-00000000a004' where item_key = 'rice'$$,
+  '42501', null, 'created_by on a plan item cannot be changed');
+select is((select count(*)::int from public.household_author_names(current_setting('test.h')::uuid)
+  where user_id = '00000000-0000-0000-0000-00000000a004'), 0, 'author names do not gain an outsider');
 reset role;
 
 -- Author names: the removed husband is still named on his old expense, but only members may ask.
