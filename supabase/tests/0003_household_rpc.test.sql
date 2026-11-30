@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(30);
 
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000a001', 'wife@example.com', '{"display_name":"Amina"}'),
@@ -94,6 +94,26 @@ select throws_ok($$insert into public.expenses (ledger_id, spent_on, name, item_
   '42501', null, 'and cannot write');
 select throws_ok($$select public.remove_member(current_setting('test.h')::uuid, '00000000-0000-0000-0000-00000000a003')$$,
   null, null, 'a non-owner cannot remove members');
+reset role;
+
+-- Author names: the removed husband is still named on his old expense, but only members may ask.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select is((select display_name from public.household_author_names(current_setting('test.h')::uuid)
+  where user_id = '00000000-0000-0000-0000-00000000a002' and not is_member), 'Karim',
+  'wife gets the removed husband''s name with is_member = false');
+select is((select is_member from public.household_author_names(current_setting('test.h')::uuid)
+  where user_id = '00000000-0000-0000-0000-00000000a001'), true, 'current members are flagged is_member');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a004","role":"authenticated"}';
+select is((select count(*)::int from public.household_author_names(current_setting('test.h')::uuid)), 0,
+  'a stranger gets no author names');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
+select is((select count(*)::int from public.household_author_names(current_setting('test.h')::uuid)), 0,
+  'a removed member gets no author names');
 reset role;
 
 -- Husband rejoins (new invite) so ownership can pass to a partner; wife leaves.

@@ -117,3 +117,34 @@ revoke all on function create_household(text), create_invite(uuid, text), accept
   remove_member(uuid, uuid), leave_household(uuid) from public, anon;
 grant execute on function create_household(text), create_invite(uuid, text), accept_invite(text),
   remove_member(uuid, uuid), leave_household(uuid) to authenticated;
+
+-- Names for everyone who appears on a household's ledger: current members plus anyone who
+-- authored a row there and has since left, so their entries stay attributed by name. Only a
+-- current member of the household may ask (viewer or partner); anyone else gets no rows.
+create function household_author_names(p_household uuid)
+returns table (user_id uuid, display_name text, is_member boolean)
+language sql stable security definer set search_path = '' as $$
+  with ledger as (
+    select id from public.ledgers where household_id = p_household
+  ), authors as (
+    select m.user_id from public.household_members m where m.household_id = p_household
+    union
+    select pi.created_by from public.plan_items pi join ledger l on l.id = pi.ledger_id
+    union
+    select e.created_by from public.expenses e join ledger l on l.id = e.ledger_id
+    union
+    select t.created_by from public.transfers t
+      where t.from_ledger_id in (select id from ledger) or t.to_ledger_id in (select id from ledger)
+  )
+  select a.user_id, p.display_name,
+         exists (select 1 from public.household_members m
+                 where m.household_id = p_household and m.user_id = a.user_id) as is_member
+  from authors a
+  join public.profiles p on p.id = a.user_id
+  where a.user_id is not null
+    and exists (select 1 from public.household_members me
+                where me.household_id = p_household and me.user_id = auth.uid());
+$$;
+
+revoke all on function household_author_names(uuid) from public, anon;
+grant execute on function household_author_names(uuid) to authenticated;
