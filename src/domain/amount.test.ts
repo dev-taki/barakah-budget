@@ -11,8 +11,33 @@ describe('parseAmount', () => {
   it('handles Bangla digits with commas and decimals', () => {
     expect(parseAmount('৩,৫০০.৫০')).toEqual({ ok: true, value: 3500.5 });
   });
-  it('strips taka sign and spaces', () => {
-    expect(parseAmount('৳ 1 200')).toEqual({ ok: true, value: 1200 });
+  it('allows the taka sign and surrounding spaces', () => {
+    expect(parseAmount('৳ 3,500')).toEqual({ ok: true, value: 3500 });
+    expect(parseAmount(' ৳3500 ')).toEqual({ ok: true, value: 3500 });
+  });
+  it('rejects misplaced commas and inner spaces', () => {
+    for (const bad of ['1,2,3', ',,5', '1 2']) {
+      expect(parseAmount(bad)).toEqual({ ok: false, error: 'invalid' });
+    }
+  });
+  it('accepts Western and lakh grouping', () => {
+    expect(parseAmount('1,234,567')).toEqual({ ok: true, value: 1234567 });
+    expect(parseAmount('12,34,567')).toEqual({ ok: true, value: 1234567 });
+    expect(parseAmount('১,০০,০০০')).toEqual({ ok: true, value: 100000 });
+  });
+  it('treats unicode minus and en dash as negative', () => {
+    expect(parseAmount('\u221220')).toEqual({ ok: false, error: 'negative' });
+    expect(parseAmount('\u201320')).toEqual({ ok: false, error: 'negative' });
+  });
+  it('rounds half up on the decimal string', () => {
+    expect(parseAmount('1.005')).toEqual({ ok: true, value: 1.01 });
+  });
+  it('accepts a leading decimal point', () => {
+    expect(parseAmount('.5')).toEqual({ ok: true, value: 0.5 });
+  });
+  it('rejects values above numeric(12,2)', () => {
+    expect(parseAmount('10000000000')).toEqual({ ok: false, error: 'too_large' });
+    expect(parseAmount('9999999999.99')).toEqual({ ok: true, value: 9999999999.99 });
   });
   it('rejects empty', () => {
     expect(parseAmount('')).toEqual({ ok: false, error: 'empty' });
