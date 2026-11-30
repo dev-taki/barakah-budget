@@ -37,7 +37,8 @@ create table plan_items (
   unit_price numeric(12,2) not null check (unit_price >= 0),
   tier text not null check (tier in ('necessity', 'need', 'want')),
   excess boolean not null default false,
-  created_by uuid default auth.uid()
+  created_by uuid default auth.uid(),
+  unique (id, ledger_id)
 );
 
 create table expenses (
@@ -48,10 +49,12 @@ create table expenses (
   item_key text not null,
   amount numeric(12,2) not null check (amount > 0),
   payment_method text not null check (payment_method in ('cash', 'bkash', 'nagad', 'bank', 'card')),
-  plan_item_id uuid references plan_items on delete set null,
+  plan_item_id uuid,
   tier text not null check (tier in ('necessity', 'need', 'want')),
   created_by uuid default auth.uid(),
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  -- Same-ledger link only: FK checks bypass RLS, so the ledger is part of the key.
+  foreign key (plan_item_id, ledger_id) references plan_items (id, ledger_id) on delete set null (plan_item_id)
 );
 
 create table transfers (
@@ -117,7 +120,7 @@ create policy transfers_delete on transfers for delete
 -- filtered by can_read_ledger on the side being reported. The counterpart name is the display
 -- name of the personal ledger's owner when the other side is personal; when the other side is
 -- the household ledger it is the household's name, and only if the caller can read it.
-create view transfer_view as
+create view transfer_view with (security_barrier = true) as
   select t.id,
          side.ledger_id,
          side.direction,

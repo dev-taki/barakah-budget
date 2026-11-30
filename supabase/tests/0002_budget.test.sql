@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(21);
+select plan(37);
 
 -- Fixtures (as postgres): same cast as 0001_core.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -19,6 +19,17 @@ insert into household_members (household_id, user_id, role) values
 insert into ledgers (id, kind, household_id) values
   ('00000000-0000-0000-0000-00000000c001', 'household', '00000000-0000-0000-0000-00000000b001');
 select set_config('test.wife_ledger', (select id::text from ledgers where owner_id = '00000000-0000-0000-0000-00000000a001'), true);
+insert into income_lines (id, ledger_id, month, label, amount, kind) values
+  ('00000000-0000-0000-0000-00000000e001', current_setting('test.wife_ledger')::uuid, '2026-11-01', 'Salary', 5000, 'exact');
+insert into verdicts (ledger_id, item_key, tier) values (current_setting('test.wife_ledger')::uuid, 'gift', 'want');
+insert into plan_items (id, ledger_id, month, name, item_key, quantity, unit_price, tier) values
+  ('00000000-0000-0000-0000-00000000d001', '00000000-0000-0000-0000-00000000c001', '2026-11-01', 'Rice', 'rice', 1, 1200, 'necessity');
+
+-- Test helper (rolled back with the transaction): rows affected by a statement, run with the caller's rights.
+create function public.rows_affected(stmt text) returns int language plpgsql as $$
+declare n int;
+begin execute stmt; get diagnostics n = row_count; return n; end $$;
+grant execute on function public.rows_affected(text) to authenticated;
 
 -- Wife
 set local role authenticated;
@@ -45,7 +56,8 @@ reset role;
 -- Husband
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
-select is((select count(*)::int from plan_items), 0, 'husband sees none of wife''s personal plan items');
+select is((select count(*)::int from plan_items where ledger_id = current_setting('test.wife_ledger')::uuid), 0,
+  'husband sees none of wife''s personal plan items');
 select is((select count(*)::int from expenses where ledger_id = current_setting('test.wife_ledger')::uuid), 0,
   'husband sees none of wife''s personal expenses');
 select lives_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
@@ -64,6 +76,37 @@ select throws_ok($$insert into expenses (ledger_id, spent_on, name, item_key, am
   '42501', null, 'husband cannot write into wife''s personal ledger');
 reset role;
 
+-- Husband cannot read, move, change or delete wife's personal data
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
+select is((select count(*)::int from months where ledger_id = current_setting('test.wife_ledger')::uuid), 0, 'husband sees none of wife''s months');
+select is((select count(*)::int from income_lines where ledger_id = current_setting('test.wife_ledger')::uuid), 0, 'husband sees none of wife''s income lines');
+select is((select count(*)::int from verdicts where ledger_id = current_setting('test.wife_ledger')::uuid), 0, 'husband sees none of wife''s verdicts');
+select throws_ok($$update expenses set ledger_id = current_setting('test.wife_ledger')::uuid where name = 'Rice'$$,
+  '42501', null, 'husband cannot move a household expense into wife''s personal ledger');
+select is(public.rows_affected($q$update expenses set amount = 1 where ledger_id = current_setting('test.wife_ledger')::uuid$q$), 0,
+  'husband updates 0 of wife''s personal expenses');
+select is(public.rows_affected($q$delete from expenses where ledger_id = current_setting('test.wife_ledger')::uuid$q$), 0,
+  'husband deletes 0 of wife''s personal expenses');
+select is(public.rows_affected($q$update plan_items set quantity = 9 where ledger_id = current_setting('test.wife_ledger')::uuid$q$), 0,
+  'husband updates 0 of wife''s plan items');
+select is(public.rows_affected($q$delete from plan_items where ledger_id = current_setting('test.wife_ledger')::uuid$q$), 0,
+  'husband deletes 0 of wife''s plan items');
+select is(public.rows_affected($q$delete from transfers$q$), 0, 'husband cannot delete wife''s transfer');
+reset role;
+
+-- Wife again: her data is untouched, and she reads what the husband recorded
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select is((select count(*)::int from expenses where name = 'Rice'), 1, 'wife reads the husband''s household expense');
+select is((select amount from expenses where name = 'Secret gift'), 300::numeric, 'wife''s personal expense is unchanged');
+select is((select quantity from plan_items where name = 'Gift'), 1::numeric, 'wife''s plan item is unchanged');
+select is((select count(*)::int from transfers), 1, 'wife''s transfer still exists');
+select throws_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier, plan_item_id)
+  values (current_setting('test.wife_ledger')::uuid, '2026-11-06', 'Cross', 'rice', 5, 'cash', 'need', '00000000-0000-0000-0000-00000000d001')$$,
+  '23503', null, 'an expense cannot link to a plan item of another ledger');
+reset role;
+
 -- Viewer
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated"}';
@@ -71,6 +114,8 @@ select is((select count(*)::int from expenses), 1, 'viewer reads the household e
 select throws_ok($$insert into expenses (ledger_id, spent_on, name, item_key, amount, payment_method, tier)
   values ('00000000-0000-0000-0000-00000000c001', '2026-11-05', 'Nope', 'x', 1, 'cash', 'want')$$,
   '42501', null, 'viewer cannot insert an expense');
+select is(public.rows_affected($q$update expenses set amount = 99 where name = 'Rice'$q$), 0, 'viewer updates 0 household expenses');
+select is(public.rows_affected($q$delete from expenses where name = 'Rice'$q$), 0, 'viewer deletes 0 household expenses');
 select throws_ok($$insert into transfers (from_ledger_id, to_ledger_id, amount, transferred_on)
   values ('00000000-0000-0000-0000-00000000c001', current_setting('test.wife_ledger')::uuid, 1, '2026-11-05')$$,
   '42501', null, 'viewer cannot create a transfer');
@@ -83,7 +128,7 @@ select is((select count(*)::int from transfer_view), 0, 'stranger sees no transf
 select is((select count(*)::int from transfers) + (select count(*)::int from expenses), 0, 'stranger sees no transfers or expenses');
 reset role;
 
--- Husband cannot change or delete wife's data
+-- A partner may update household expenses
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","role":"authenticated"}';
 update expenses set amount = 1 where ledger_id = '00000000-0000-0000-0000-00000000c001' and name = 'Rice';
