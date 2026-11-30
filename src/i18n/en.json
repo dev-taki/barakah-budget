@@ -80,7 +80,8 @@
     "spent": "Spent",
     "availableNow": "Available now",
     "saved": "Saved",
-    "behindGoal": "{{amount}} behind your saving goal"
+    "behindGoal": "{{amount}} behind your saving goal",
+    "goal": "Goal {{amount}}"
   },
   "ledger": {
     "household": "Household",

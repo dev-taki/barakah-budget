@@ -145,3 +145,36 @@ revoke all on months, income_lines, verdicts, plan_items, expenses, transfers, t
 revoke truncate on months, income_lines, verdicts, plan_items, expenses, transfers from authenticated;
 revoke update on transfers from authenticated;
 grant select on transfer_view to authenticated;
+
+-- Opens a month: creates its row, and only when this call created it, copies the latest earlier
+-- month's saving goal and income lines. One function call is one transaction, so a failure leaves
+-- no half-opened month, and a concurrent caller blocks on the unique key until the winner commits
+-- and then reads the copied lines. Does nothing for a caller who cannot write the ledger.
+create function public.ensure_month(p_ledger uuid, p_month date) returns void
+language plpgsql security invoker set search_path = '' as $$
+declare
+  prev_month date;
+  prev_goal numeric(12,2);
+  created int;
+begin
+  if not public.can_write_ledger(p_ledger) then
+    return;
+  end if;
+  select m.month, m.saving_goal into prev_month, prev_goal
+    from public.months m
+    where m.ledger_id = p_ledger and m.month < p_month
+    order by m.month desc limit 1;
+  insert into public.months (ledger_id, month, saving_goal)
+    values (p_ledger, p_month, coalesce(prev_goal, 0))
+    on conflict do nothing;
+  get diagnostics created = row_count;
+  if created = 1 and prev_month is not null then
+    insert into public.income_lines (ledger_id, month, label, amount, kind)
+      select ledger_id, p_month, label, amount, kind
+      from public.income_lines
+      where ledger_id = p_ledger and month = prev_month;
+  end if;
+end;
+$$;
+revoke all on function public.ensure_month(uuid, date) from public, anon;
+grant execute on function public.ensure_month(uuid, date) to authenticated;

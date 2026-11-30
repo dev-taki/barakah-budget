@@ -1,4 +1,4 @@
-import { copyForward, shiftMonth } from './month'
+import { resolveMonth, shiftMonth } from './month'
 
 describe('shiftMonth', () => {
   it('moves across year boundaries', () => {
@@ -8,20 +8,18 @@ describe('shiftMonth', () => {
   })
 })
 
-describe('copyForward', () => {
-  it('starts empty when there is no earlier month', () => {
-    expect(copyForward(null)).toEqual({ savingGoal: 0, lines: [] })
+describe('resolveMonth', () => {
+  const bounds = { min: '2026-09-01', max: '2026-12-01' }
+  const now = '2026-11-01'
+  it('accepts a month inside the bounds, edges included', () => {
+    expect(resolveMonth('2026-09-01', bounds, now)).toBe('2026-09-01')
+    expect(resolveMonth('2026-12-01', bounds, now)).toBe('2026-12-01')
   })
-  it('carries the saving goal and income lines of the earlier month', () => {
-    const prev = {
-      savingGoal: 5000,
-      lines: [
-        { label: 'বেতন', amount: 50000, kind: 'exact' as const },
-        { label: 'টিউশনি', amount: 4000, kind: 'average' as const },
-      ],
-    }
-    const next = copyForward(prev)
-    expect(next).toEqual(prev)
-    expect(next.lines).not.toBe(prev.lines)
+  it('falls back to the current month when out of range, invalid or missing', () => {
+    expect(resolveMonth('2026-08-01', bounds, now)).toBe(now)
+    expect(resolveMonth('2027-01-01', bounds, now)).toBe(now)
+    expect(resolveMonth('2026-11-15', bounds, now)).toBe(now)
+    expect(resolveMonth('junk', bounds, now)).toBe(now)
+    expect(resolveMonth(null, bounds, now)).toBe(now)
   })
 })

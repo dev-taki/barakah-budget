@@ -6,13 +6,12 @@ import { signOut } from '@/features/auth/api'
 import { useMyHousehold } from '@/features/household/api'
 import { monthKey } from '@/domain/month'
 import { cn } from '@/lib/utils'
-import { usePersonalLedgerId, useLedgerStatus, useProfile, useSetLocale } from './api'
+import { useEarliestMonth, useLedgerStatus, usePersonalLedgerId, useProfile, useSetLocale } from './api'
 import type { LedgerContext } from './context'
-import { shiftMonth } from './month'
+import { resolveMonth, shiftMonth } from './month'
 import StatusHeader from './StatusHeader'
 
 const SUBTABS = ['plan', 'expenses', 'savings', 'income'] as const
-const MONTH_PARAM = /^\d{4}-\d{2}-01$/
 
 const tabClass = ({ isActive }: { isActive: boolean }) =>
   cn('min-h-11 flex-1 rounded-lg px-3 py-2 text-center text-sm font-medium', isActive ? 'bg-primary text-primary-foreground' : 'bg-muted')
@@ -34,14 +33,16 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
 
   const ledgerId = (kind === 'household' ? household?.ledgerId : personal.data) ?? ''
   const timezone = profile.data?.timezone
-  const requested = params.get('m')
-  const month =
-    requested && MONTH_PARAM.test(requested)
-      ? requested
-      : timezone
-        ? monthKey(new Date(), timezone)
-        : ''
-  const ready = !!ledgerId && !!month
+  const earliest = useEarliestMonth(ledgerId)
+  const current = timezone ? monthKey(new Date(), timezone) : ''
+  const bounds = current
+    ? {
+        min: earliest.data && earliest.data < current ? earliest.data : current,
+        max: shiftMonth(current, 1),
+      }
+    : { min: '', max: '' }
+  const month = current ? resolveMonth(params.get('m'), bounds, current) : ''
+  const ready = !!ledgerId && !!month && !earliest.isPending
   const data = useLedgerStatus(ready ? ledgerId : '', month)
 
   if (profile.isError || personal.isError || data.isError) {
@@ -123,11 +124,21 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
       </nav>
 
       <div className="flex items-center justify-between">
-        <Button variant="ghost" aria-label={t('ledger.monthPrev')} onClick={() => go(-1)}>
+        <Button
+          variant="ghost"
+          aria-label={t('ledger.monthPrev')}
+          disabled={month <= bounds.min}
+          onClick={() => go(-1)}
+        >
           ‹
         </Button>
         <p className="font-medium">{monthLabel}</p>
-        <Button variant="ghost" aria-label={t('ledger.monthNext')} onClick={() => go(1)}>
+        <Button
+          variant="ghost"
+          aria-label={t('ledger.monthNext')}
+          disabled={month >= bounds.max}
+          onClick={() => go(1)}
+        >
           ›
         </Button>
       </div>

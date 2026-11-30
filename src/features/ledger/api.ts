@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/features/auth/useSession'
 import { computeStatus, suggestSavingGoal, type LedgerStatus, type StatusInput } from '@/domain/status'
 import { supabase } from '@/lib/supabase'
-import { copyForward, shiftMonth, type IncomeKind, type IncomeLineDraft } from './month'
+import { shiftMonth, type IncomeKind, type IncomeLineDraft } from './month'
 
 export type IncomeLine = IncomeLineDraft & { id: string }
 export type Profile = { locale: 'bn' | 'en'; timezone: string }
@@ -67,65 +67,28 @@ export function usePersonalLedgerId() {
   })
 }
 
-/**
- * Opens a month: when it has no row yet, creates it with the latest earlier month's saving goal
- * and income lines. The months row is inserted first, so of two devices opening the same month
- * only the one whose insert succeeds copies the lines. A read-only viewer cannot insert, and just
- * sees the month as empty.
- */
+/** Opens a month in one database transaction (see ensure_month in 0002_budget.sql). */
 export async function ensureMonth(ledgerId: string, month: string): Promise<void> {
-  const existing = maybe(
-    await supabase.from('months').select('month').eq('ledger_id', ledgerId).eq('month', month).maybeSingle(),
-  )
-  if (existing) return
-  const prevRow = maybe(
-    await supabase
-      .from('months')
-      .select('month, saving_goal')
-      .eq('ledger_id', ledgerId)
-      .lt('month', month)
-      .order('month', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
-  )
-  const prevLines = prevRow
-    ? ok(
+  const { error } = await supabase.rpc('ensure_month', { p_ledger: ledgerId, p_month: month })
+  if (error) throw error
+}
+
+/** The earliest month this ledger has a row for, or null when it has none yet. */
+export function useEarliestMonth(ledgerId: string) {
+  return useQuery({
+    queryKey: ['earliest-month', ledgerId],
+    enabled: !!ledgerId,
+    queryFn: async () =>
+      maybe(
         await supabase
-          .from('income_lines')
-          .select('label, amount, kind')
+          .from('months')
+          .select('month')
           .eq('ledger_id', ledgerId)
-          .eq('month', prevRow.month as string),
-      )
-    : []
-  const next = copyForward(
-    prevRow
-      ? {
-          savingGoal: num(prevRow.saving_goal),
-          lines: prevLines.map((l) => ({
-            label: l.label as string,
-            amount: num(l.amount),
-            kind: l.kind as IncomeKind,
-          })),
-        }
-      : null,
-  )
-  const inserted = await supabase
-    .from('months')
-    .insert({ ledger_id: ledgerId, month, saving_goal: next.savingGoal })
-  if (inserted.error) {
-    // 23505: another device opened it first. 42501: read-only viewer. Neither is a failure here.
-    const code = (inserted.error as { code?: string }).code
-    if (code === '23505' || code === '42501') return
-    throw inserted.error
-  }
-  if (next.lines.length > 0) {
-    ok(
-      await supabase
-        .from('income_lines')
-        .insert(next.lines.map((l) => ({ ledger_id: ledgerId, month, ...l })))
-        .select('id'),
-    )
-  }
+          .order('month', { ascending: true })
+          .limit(1)
+          .maybeSingle(),
+      )?.month as string | null | undefined ?? null,
+  })
 }
 
 type MonthData = { input: StatusInput; lines: IncomeLine[]; pastSaved: number[] }

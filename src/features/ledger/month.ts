@@ -1,6 +1,5 @@
 export type IncomeKind = 'exact' | 'average'
 export type IncomeLineDraft = { label: string; amount: number; kind: IncomeKind }
-export type MonthSetup = { savingGoal: number; lines: IncomeLineDraft[] }
 
 /** Moves a month key (first of the month, YYYY-MM-01) by whole months. */
 export function shiftMonth(key: string, delta: number): string {
@@ -11,8 +10,12 @@ export function shiftMonth(key: string, delta: number): string {
   return `${year}-${String(month).padStart(2, '0')}-01`
 }
 
-/** What a month starts with the first time it is opened: the earlier month's goal and income. */
-export function copyForward(prev: MonthSetup | null): MonthSetup {
-  if (!prev) return { savingGoal: 0, lines: [] }
-  return { savingGoal: prev.savingGoal, lines: prev.lines.map((l) => ({ ...l })) }
+/** Keeps a requested month inside [min, max]; anything invalid or outside falls back to `fallback`. */
+export function resolveMonth(
+  requested: string | null,
+  bounds: { min: string; max: string },
+  fallback: string,
+): string {
+  if (!requested || !/^\d{4}-\d{2}-01$/.test(requested)) return fallback
+  return requested >= bounds.min && requested <= bounds.max ? requested : fallback
 }

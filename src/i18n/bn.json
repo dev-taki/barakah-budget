@@ -80,7 +80,8 @@
     "spent": "খরচ হয়েছে",
     "availableNow": "এখন খরচ করা যাবে",
     "saved": "জমেছে",
-    "behindGoal": "জমানোর লক্ষ্য থেকে {{amount}} পিছিয়ে"
+    "behindGoal": "জমানোর লক্ষ্য থেকে {{amount}} পিছিয়ে",
+    "goal": "লক্ষ্য {{amount}}"
   },
   "ledger": {
     "household": "সংসার",

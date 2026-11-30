@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(46);
 
 -- Fixtures (as postgres): same cast as 0001_core.
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -134,6 +134,34 @@ set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a002","r
 update expenses set amount = 1 where ledger_id = '00000000-0000-0000-0000-00000000c001' and name = 'Rice';
 select is((select amount from expenses where name = 'Rice'), 1::numeric, 'a partner can update household expenses');
 reset role;
+
+-- ensure_month: copy-forward happens once, only for writers, and never raises for others
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a001","role":"authenticated"}';
+select lives_ok($$select public.ensure_month(current_setting('test.wife_ledger')::uuid, '2026-12-01')$$,
+  'ensure_month opens a month');
+select results_eq($$select label, amount, kind from income_lines where ledger_id = current_setting('test.wife_ledger')::uuid and month = '2026-12-01'$$,
+  $$values ('Salary'::text, 5000::numeric, 'exact'::text)$$, 'the earlier month''s income line is copied');
+select is((select saving_goal from months where ledger_id = current_setting('test.wife_ledger')::uuid and month = '2026-12-01'), 1000::numeric,
+  'the saving goal is copied');
+select lives_ok($$select public.ensure_month(current_setting('test.wife_ledger')::uuid, '2026-12-01')$$, 'a second call is fine');
+select is((select count(*)::int from income_lines where ledger_id = current_setting('test.wife_ledger')::uuid and month = '2026-12-01'), 1,
+  'a second call copies nothing');
+reset role;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a003","role":"authenticated"}';
+select lives_ok($$select public.ensure_month('00000000-0000-0000-0000-00000000c001', '2026-12-01')$$, 'a viewer call raises nothing');
+reset role;
+select is((select count(*)::int from months where ledger_id = '00000000-0000-0000-0000-00000000c001' and month = '2026-12-01'), 0,
+  'a viewer call inserts nothing');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-00000000a004","role":"authenticated"}';
+select lives_ok($$select public.ensure_month(current_setting('test.wife_ledger')::uuid, '2027-01-01')$$, 'a stranger call raises nothing');
+reset role;
+select is((select count(*)::int from months where ledger_id = current_setting('test.wife_ledger')::uuid and month = '2027-01-01'), 0,
+  'a stranger call inserts nothing');
 
 select * from finish();
 rollback;

@@ -20,6 +20,7 @@ vi.mock('@/features/ledger/api', async (importOriginal) => ({
   useProfile: () => ({ data: { locale: 'bn', timezone: 'Asia/Dhaka' }, isError: false, refetch: vi.fn() }),
   usePersonalLedgerId: () => ({ data: 'l2', isError: false, refetch: vi.fn() }),
   useSetLocale: () => ({ mutate: vi.fn() }),
+  useEarliestMonth: () => ({ data: null, isPending: false }),
   useLedgerStatus: () => ({
     status: { income: 0, plannedLeft: 0, spent: 0, availableNow: 0, saved: 0, savingGoal: 0 },
     input: {},

@@ -21,6 +21,7 @@ describe('StatusHeader', () => {
     expect(screen.getByText('জমেছে')).toBeInTheDocument()
     expect(screen.getByText('৳৫২,০০০')).toBeInTheDocument()
     expect(screen.getByText('৳২৩,০০০')).toBeInTheDocument()
+    expect(screen.getByText('লক্ষ্য ৳৫,০০০')).toBeInTheDocument()
     expect(screen.queryByText(/পিছিয়ে/)).not.toBeInTheDocument()
   })
 

@@ -21,6 +21,11 @@ export default function StatusHeader({ status }: { status: LedgerStatus }) {
           <div key={key}>
             <dt className="text-xs text-muted-foreground">{t(`status.${label}`)}</dt>
             <dd className="text-base font-semibold">{formatTaka(status[key], locale)}</dd>
+            {key === 'saved' && (
+              <dd className="text-xs text-muted-foreground">
+                {t('status.goal', { amount: formatTaka(status.savingGoal, locale) })}
+              </dd>
+            )}
           </div>
         ))}
       </dl>
