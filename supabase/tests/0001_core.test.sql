@@ -1,13 +1,15 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(29);
+select plan(31);
 
 -- Fixtures (as the postgres superuser; the auth.users trigger creates profiles and personal ledgers).
 insert into auth.users (id, email, raw_user_meta_data) values
   ('00000000-0000-0000-0000-00000000a001', 'wife@example.com', '{"display_name":"Amina"}'),
   ('00000000-0000-0000-0000-00000000a002', 'husband@example.com', '{}'),
   ('00000000-0000-0000-0000-00000000a003', 'viewer@example.com', '{"display_name":"Mother"}'),
-  ('00000000-0000-0000-0000-00000000a004', 'stranger@example.com', '{"display_name":"Outsider"}');
+  ('00000000-0000-0000-0000-00000000a004', 'stranger@example.com', '{"display_name":"Outsider"}'),
+  ('00000000-0000-0000-0000-00000000a005', 'g@example.com', '{"full_name":"Rahim Uddin","name":"ignored"}'),
+  ('00000000-0000-0000-0000-00000000a006', null, '{}');
 
 insert into households (id, name, owner_id) values
   ('00000000-0000-0000-0000-00000000b001', 'Home', '00000000-0000-0000-0000-00000000a001'),
@@ -29,7 +31,11 @@ select is((select display_name from profiles where id = '00000000-0000-0000-0000
   'profile display name comes from metadata');
 select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000a002'), 'husband',
   'profile display name falls back to the email prefix');
-select is((select count(*)::int from ledgers where kind = 'personal'), 4, 'each user got exactly one personal ledger');
+select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000a005'), 'Rahim Uddin',
+  'a Google-style user falls back to full_name');
+select is((select display_name from profiles where id = '00000000-0000-0000-0000-00000000a006'), 'User',
+  'a user with no name and no email still gets a non-null display name');
+select is((select count(*)::int from ledgers where kind = 'personal'), 6, 'each user got exactly one personal ledger');
 
 -- Wife
 set local role authenticated;

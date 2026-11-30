@@ -1,5 +1,69 @@
 {
-  "app": {
-    "name": "Barakah Budget"
+  "app": { "name": "Barakah Budget" },
+  "common": {
+    "loading": "Loading…",
+    "cancel": "Never mind",
+    "back": "Back",
+    "goHome": "Go to the start"
+  },
+  "auth": {
+    "title": "Welcome",
+    "subtitle": "Your household budget, together, made simple.",
+    "emailLabel": "Email",
+    "sendLink": "Send me a sign-in link",
+    "sending": "Sending…",
+    "checkEmail": "I sent a link to your email. Tap it and you're in.",
+    "or": "or",
+    "google": "Continue with Google",
+    "sendFailed": "Couldn't send the link. Check the email address and try again.",
+    "signOut": "Sign out"
+  },
+  "onboarding": {
+    "title": "Let's get started",
+    "subtitle": "First, let's set up the place where your household keeps its budget.",
+    "newHousehold": "Start a new household",
+    "haveInvite": "I have an invite link",
+    "nameLabel": "Household name",
+    "namePlaceholder": "For example: Our home",
+    "create": "Create household",
+    "creating": "Creating…",
+    "inviteLabel": "Invite link",
+    "invitePlaceholder": "Paste the link here",
+    "join": "Join"
+  },
+  "invite": {
+    "accepting": "Accepting your invitation…",
+    "failedTitle": "Couldn't join"
+  },
+  "household": {
+    "title": "Household members",
+    "roles": { "partner": "Partner", "viewer": "Viewer" },
+    "owner": "Owner",
+    "you": "You",
+    "inviteTitle": "Invite someone",
+    "invitePartner": "Invite as partner",
+    "inviteViewer": "Invite as viewer",
+    "inviteHint": "The link works for 7 days and only one person can use it.",
+    "inviteLink": "Invite link",
+    "copy": "Copy",
+    "copied": "Copied",
+    "share": "Share",
+    "shareText": "Join our household on Barakah Budget:",
+    "remove": "Remove",
+    "leave": "Leave household",
+    "removeTitle": "Remove {{name}}?",
+    "removeBody": "They will no longer see this household's budget. Their earlier entries stay.",
+    "leaveTitle": "Leave this household?",
+    "leaveBody": "You will no longer see this household's budget.",
+    "confirmRemove": "Yes, remove",
+    "confirmLeave": "Yes, leave"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again in a moment.",
+    "alreadyPartner": "You are already in this household, or a partner in another one. A person can be a partner in only one household.",
+    "nameRequired": "Please give your household a name.",
+    "invalidInvite": "This link no longer works. It has expired or was already used. Ask the person who sent it for a new one.",
+    "lastPartner": "You are the last partner and there are still viewers. Remove the viewers first, or invite another partner.",
+    "notOwner": "Only the household owner can do that."
   }
 }
