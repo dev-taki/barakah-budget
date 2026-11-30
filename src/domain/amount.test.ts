@@ -62,4 +62,13 @@ describe('formatTaka', () => {
   it('uses Bangla digits in Bangla', () => {
     expect(formatTaka(3500, 'bn')).toBe('৳৩,৫০০');
   });
+  it('puts the minus sign before the taka sign', () => {
+    expect(formatTaka(-1500, 'bn')).toBe('−৳১,৫০০');
+    expect(formatTaka(-1500, 'en')).toBe('−৳1,500');
+  });
+  it('never shows a negative zero', () => {
+    expect(formatTaka(-0, 'bn')).toBe('৳০');
+    expect(formatTaka(-2.84e-14, 'bn')).toBe('৳০');
+    expect(formatTaka(-0.004, 'en')).toBe('৳0');
+  });
 });

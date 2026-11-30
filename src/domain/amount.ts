@@ -33,8 +33,11 @@ export function parseAmount(input: string): ParseAmountResult {
   return { ok: true, value: Number(cents) / 100 };
 }
 
+/** "৳১,৫০০", and "−৳১,৫০০" for a negative amount: the sign goes before the taka sign. */
 export function formatTaka(value: number, locale: 'bn' | 'en'): string {
   const tag = locale === 'bn' ? 'bn-BD' : 'en-BD';
-  const body = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value);
-  return `৳${body}`;
+  // Rounded to the paisa first, so a float residue such as −2.8e-14 is zero, never "−৳০".
+  const paisa = Math.round(value * 100);
+  const body = new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(Math.abs(paisa) / 100);
+  return paisa < 0 ? `\u2212৳${body}` : `৳${body}`;
 }

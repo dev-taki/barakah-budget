@@ -1,3 +1,5 @@
+import { fromPaisa, toPaisa } from './money';
+
 export type StatusInput = {
   incomeLines: number[];
   transfersIn: number[];
@@ -17,17 +19,24 @@ export type LedgerStatus = {
 };
 
 const sum = (xs: number[]): number => xs.reduce((acc, x) => acc + x, 0);
+/** A sum in integer paisa; each amount (a plan line total included) is rounded to the paisa first. */
+const sumPaisa = (xs: number[]): number => xs.reduce((acc, x) => acc + toPaisa(x), 0);
 
+/**
+ * The ledger formulas, computed in integer paisa so fractional taka never drift (150.04 − 100.01
+ * − 50.03 is exactly 0, not −2.8e-14), and returned in taka with no negative zero.
+ */
 export function computeStatus(i: StatusInput): LedgerStatus {
-  const income = sum(i.incomeLines) + sum(i.transfersIn) - sum(i.transfersOut);
-  const spent = sum(i.expenses);
+  const income = sumPaisa(i.incomeLines) + sumPaisa(i.transfersIn) - sumPaisa(i.transfersOut);
+  const spent = sumPaisa(i.expenses);
+  const goal = toPaisa(i.savingGoal);
   return {
-    income,
-    plannedLeft: income - sum(i.plannedTotals) - i.savingGoal,
-    spent,
-    availableNow: income - spent - i.savingGoal,
-    saved: income - spent,
-    savingGoal: i.savingGoal,
+    income: fromPaisa(income),
+    plannedLeft: fromPaisa(income - sumPaisa(i.plannedTotals) - goal),
+    spent: fromPaisa(spent),
+    availableNow: fromPaisa(income - spent - goal),
+    saved: fromPaisa(income - spent),
+    savingGoal: fromPaisa(goal),
   };
 }
 
@@ -46,14 +55,15 @@ export function wantChecks(
   itemTotal: number,
   s: LedgerStatus,
 ): { affordTwice: boolean; fullAmountNow: boolean } {
+  const item = toPaisa(itemTotal);
   return {
-    affordTwice: 2 * itemTotal <= s.plannedLeft,
-    fullAmountNow: itemTotal <= s.availableNow,
+    affordTwice: 2 * item <= toPaisa(s.plannedLeft),
+    fullAmountNow: item <= toPaisa(s.availableNow),
   };
 }
 
 export function goalShortfall(after: LedgerStatus): number {
-  return Math.max(0, after.savingGoal - after.saved);
+  return fromPaisa(Math.max(0, toPaisa(after.savingGoal) - toPaisa(after.saved)));
 }
 
 export function suggestSavingGoal(pastSaved: number[]): number | null {

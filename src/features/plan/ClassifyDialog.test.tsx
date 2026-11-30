@@ -74,7 +74,7 @@ describe('ClassifyDialog', () => {
   it('shows what is left after adding', async () => {
     const { user } = setup()
     await answerWant(user)
-    expect(screen.getByText('যোগ করলে বাকি থাকবে ৳-১,৫০০')).toBeInTheDocument()
+    expect(screen.getByText('যোগ করলে বাকি থাকবে −৳১,৫০০')).toBeInTheDocument()
   })
 
   it('for an expense shows what can still be spent, not the plan remainder', async () => {

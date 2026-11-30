@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useSession } from '@/features/auth/useSession'
+import { lineTotal } from '@/domain/money'
 import { computeStatus, suggestSavingGoal, type LedgerStatus, type StatusInput } from '@/domain/status'
 import { supabase } from '@/lib/supabase'
 import { shiftMonth, type IncomeKind, type IncomeLineDraft } from './month'
@@ -118,7 +119,7 @@ async function loadMonth(ledgerId: string, month: string): Promise<MonthData> {
       incomeLines: lines.map((l) => l.amount),
       transfersIn: tr.filter((r) => r.direction === 'in').map((r) => num(r.amount)),
       transfersOut: tr.filter((r) => r.direction === 'out').map((r) => num(r.amount)),
-      plannedTotals: ok(plan).map((p) => num(p.quantity) * num(p.unit_price)),
+      plannedTotals: ok(plan).map((p) => lineTotal(num(p.quantity), num(p.unit_price))),
       expenses: ok(expenses).map((e) => num(e.amount)),
       savingGoal: num(maybe(monthRow)?.saving_goal ?? 0),
     },

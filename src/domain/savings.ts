@@ -1,15 +1,12 @@
-export type SectorKind = 'emergency' | 'sadaqah' | 'investment' | 'goal' | 'custom' | 'unallocated';
+import { addMoney, fromPaisa, toPaisa } from './money';
+
+export { addMoney };
+
+export type SectorKind = 'emergency' | 'sadaqah' | 'investment' | 'goal' | 'family' | 'custom' | 'unallocated';
 
 export type SectorSplit = { id: string; splitPercent: number | null; splitAmount?: number | null; kind: string };
 export type Allocation = { sectorId: string; amount: number };
 
-const toPaisa = (taka: number): number => Math.round(taka * 100);
-const fromPaisa = (paisa: number): number => paisa / 100;
-
-/** Sums money in integer paisa so 0.1 + 0.2 is 0.3, not 0.30000000000000004. */
-export function addMoney(...amounts: number[]): number {
-  return fromPaisa(amounts.reduce((acc, a) => acc + toPaisa(a), 0));
-}
 
 /** Total of the split percents, exact to two places. */
 export function percentTotal(percents: number[]): number {

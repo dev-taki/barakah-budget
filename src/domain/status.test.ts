@@ -120,3 +120,45 @@ describe('suggestSavingGoal', () => {
     expect(suggestSavingGoal([])).toBeNull();
   });
 });
+
+describe('fractional taka', () => {
+  const fractional: StatusInput = {
+    incomeLines: [150.04],
+    transfersIn: [],
+    transfersOut: [],
+    plannedTotals: [],
+    expenses: [100.01, 50.03],
+    savingGoal: 0,
+  };
+
+  it('sums in paisa, so 150.04 − 100.01 − 50.03 saves exactly zero, not −2.8e-14', () => {
+    const s = computeStatus(fractional);
+    expect(s.saved).toBe(0);
+    expect(Object.is(s.saved, -0)).toBe(false);
+    expect(s.availableNow).toBe(0);
+    expect(Object.is(s.availableNow, -0)).toBe(false);
+    expect(s.spent).toBe(150.04);
+  });
+
+  it('shows no shortfall when saved exactly meets the goal', () => {
+    const s = computeStatus({ ...fractional, incomeLines: [150.05], savingGoal: 0.01 });
+    expect(s.saved).toBe(0.01);
+    expect(goalShortfall(s)).toBe(0);
+    expect(Object.is(goalShortfall(computeStatus(fractional)), -0)).toBe(false);
+  });
+
+  it('wantChecks holds at the exact boundary', () => {
+    // plannedLeft is exactly 0.3 (0.1 + 0.2 income); an item of 0.15 fits twice, to the paisa.
+    const s = computeStatus({ ...fractional, incomeLines: [0.1, 0.2], expenses: [] });
+    expect(s.plannedLeft).toBe(0.3);
+    expect(wantChecks(0.15, s)).toEqual({ affordTwice: true, fullAmountNow: true });
+    expect(wantChecks(0.16, s)).toEqual({ affordTwice: false, fullAmountNow: true });
+    expect(wantChecks(0.31, s).fullAmountNow).toBe(false);
+  });
+
+  it('rounds each plan line to the paisa', () => {
+    // 3 × 33.333 is 99.999, which a plan line counts as 100.00.
+    const s = computeStatus({ ...fractional, incomeLines: [100], expenses: [], plannedTotals: [3 * 33.333] });
+    expect(s.plannedLeft).toBe(0);
+  });
+});
