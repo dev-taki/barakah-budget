@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Navigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { safeNext, signInWithEmail, signInWithGoogle } from './api'
@@ -73,6 +73,9 @@ export default function SignIn() {
           {t('errors.generic')}
         </p>
       )}
+      <Link to="/privacy" className="flex min-h-11 items-center justify-center text-sm text-muted-foreground underline">
+        {t('privacy.title')}
+      </Link>
     </main>
   )
 }

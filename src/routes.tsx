@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import AuthGate from '@/features/auth/AuthGate'
 import SignIn from '@/features/auth/SignIn'
 import AcceptInvite from '@/features/household/AcceptInvite'
@@ -10,6 +10,9 @@ import ExpensesPage from '@/features/expenses/ExpensesPage'
 import PlanPage from '@/features/plan/PlanPage'
 import SavingsPage from '@/features/savings/SavingsPage'
 import ReminderSettings from '@/features/settings/ReminderSettings'
+import PrivacyPage from '@/features/legal/PrivacyPage'
+import SetupGuard from '@/features/setup/SetupGuard'
+import SetupPage from '@/features/setup/SetupPage'
 
 function ledgerRoute(kind: 'household' | 'personal') {
   return (
@@ -27,19 +30,29 @@ function ledgerRoute(kind: 'household' | 'personal') {
 export function AppRoutes() {
   return (
     <Routes>
-      <Route path="/signin" element={<SignIn />} />
-      <Route element={<AuthGate />}>
-        <Route path="/onboarding" element={<Onboarding />} />
-        <Route path="/invite/:token" element={<AcceptInvite />} />
+      <Route path="/setup" element={<SetupPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
+      <Route
+        element={
+          <SetupGuard>
+            <Outlet />
+          </SetupGuard>
+        }
+      >
+        <Route path="/signin" element={<SignIn />} />
+        <Route element={<AuthGate />}>
+          <Route path="/onboarding" element={<Onboarding />} />
+          <Route path="/invite/:token" element={<AcceptInvite />} />
+        </Route>
+        <Route element={<AuthGate requireHousehold />}>
+          <Route path="/" element={<Navigate to="/ledger/household" replace />} />
+          {ledgerRoute('household')}
+          {ledgerRoute('personal')}
+          <Route path="/settings/household" element={<HouseholdSettings />} />
+          <Route path="/settings/reminders" element={<ReminderSettings />} />
+        </Route>
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
-      <Route element={<AuthGate requireHousehold />}>
-        <Route path="/" element={<Navigate to="/ledger/household" replace />} />
-        {ledgerRoute('household')}
-        {ledgerRoute('personal')}
-        <Route path="/settings/household" element={<HouseholdSettings />} />
-        <Route path="/settings/reminders" element={<ReminderSettings />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )
 }

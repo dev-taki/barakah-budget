@@ -45,13 +45,14 @@ function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   return out
 }
 
-/** Registers the push worker, asks permission, subscribes, and stores the subscription. */
+/** Asks permission, subscribes, and stores the subscription. */
 export async function subscribeToPush(vapidPublicKey: string): Promise<PushSubscriptionJSON> {
   if (!pushSupported()) throw new Error('push-unsupported')
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') throw new Error('push-denied')
-  const registration = await navigator.serviceWorker.register('/sw-push.js')
-  await navigator.serviceWorker.ready
+  // The app's one service worker (written by vite-plugin-pwa) imports sw-push.js, so there is
+  // nothing to register here: wait for it.
+  const registration = await navigator.serviceWorker.ready
   const subscription =
     (await registration.pushManager.getSubscription()) ??
     (await registration.pushManager.subscribe({
@@ -73,7 +74,7 @@ export async function subscribeToPush(vapidPublicKey: string): Promise<PushSubsc
 /** Removes this browser's subscription, on the server and in the browser. */
 export async function unsubscribeFromPush(): Promise<void> {
   if (!pushSupported()) return
-  const registration = await navigator.serviceWorker.getRegistration('/sw-push.js')
+  const registration = await navigator.serviceWorker.getRegistration()
   const subscription = await registration?.pushManager.getSubscription()
   if (!subscription) return
   await supabase.from('push_subscriptions').delete().eq('endpoint', subscription.endpoint)
