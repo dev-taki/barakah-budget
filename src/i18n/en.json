@@ -98,7 +98,8 @@
       "income": "Income"
     },
     "viewerNote": "You can view this account but not change it.",
-    "loadFailed": "Could not load this month. Check your internet and try again, nothing is lost."
+    "loadFailed": "Could not load this month. Check your internet and try again, nothing is lost.",
+    "reminders": "Reminders"
   },
   "income": {
     "title": "This month's income",
@@ -335,5 +336,22 @@
     "splitModeAmount": "Fixed amount (৳)",
     "splitFixedTotal": "Fixed amounts total {{amount}}; they are set aside first.",
     "splitFieldAmount": "{{name}} (amount)"
+  },
+  "reminders": {
+    "title": "Reminders",
+    "intro": "Once a day, at the time you choose, you get one short message. It never contains any amounts.",
+    "enabled": "Remind me every day",
+    "time": "Time",
+    "timezone": "Time zone",
+    "email": "By email",
+    "push": "Notifications on this phone or browser",
+    "blocker": {
+      "ios-install": "On iPhone, first add the app to your Home Screen (Share, then Add to Home Screen), then open it from there.",
+      "unsupported": "This browser can't show notifications.",
+      "unconfigured": "Notifications are not set up in this version."
+    },
+    "pushFailed": "Couldn't turn notifications on. Check that you allowed them, then try again.",
+    "saved": "Saved.",
+    "save": "Save"
   }
 }

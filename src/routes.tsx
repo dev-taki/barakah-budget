@@ -9,6 +9,7 @@ import LedgerLayout from '@/features/ledger/LedgerLayout'
 import ExpensesPage from '@/features/expenses/ExpensesPage'
 import PlanPage from '@/features/plan/PlanPage'
 import SavingsPage from '@/features/savings/SavingsPage'
+import ReminderSettings from '@/features/settings/ReminderSettings'
 
 function ledgerRoute(kind: 'household' | 'personal') {
   return (
@@ -36,6 +37,7 @@ export function AppRoutes() {
         {ledgerRoute('household')}
         {ledgerRoute('personal')}
         <Route path="/settings/household" element={<HouseholdSettings />} />
+        <Route path="/settings/reminders" element={<ReminderSettings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

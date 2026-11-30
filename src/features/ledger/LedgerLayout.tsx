@@ -105,6 +105,9 @@ export default function LedgerLayout({ kind }: { kind: 'household' | 'personal' 
             <Link to="/settings/household" className="flex min-h-11 items-center px-2 text-sm">
               {t('ledger.settings')}
             </Link>
+            <Link to="/settings/reminders" className="flex min-h-11 items-center px-2 text-sm">
+              {t('ledger.reminders')}
+            </Link>
             <Button
               variant="ghost"
               onClick={() => void signOut().then(() => navigate('/signin', { replace: true }))}
