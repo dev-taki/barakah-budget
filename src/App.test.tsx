@@ -15,8 +15,24 @@ vi.mock('@/features/household/api', async (importOriginal) => ({
   }),
 }))
 
+vi.mock('@/features/ledger/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/ledger/api')>()),
+  useProfile: () => ({ data: { locale: 'bn', timezone: 'Asia/Dhaka' }, isError: false, refetch: vi.fn() }),
+  usePersonalLedgerId: () => ({ data: 'l2', isError: false, refetch: vi.fn() }),
+  useSetLocale: () => ({ mutate: vi.fn() }),
+  useLedgerStatus: () => ({
+    status: { income: 0, plannedLeft: 0, spent: 0, availableNow: 0, saved: 0, savingGoal: 0 },
+    input: {},
+    lines: [],
+    suggestedGoal: null,
+    isLoading: false,
+    isError: false,
+    refetch: vi.fn(),
+  }),
+}))
+
 describe('App', () => {
-  it('sends / to the household ledger, which renders the app name in Bangla', () => {
+  it('sends / to the household ledger, which shows the app name and both ledger tabs in Bangla', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <MemoryRouter initialEntries={['/']}>
@@ -25,5 +41,7 @@ describe('App', () => {
       </QueryClientProvider>,
     )
     expect(screen.getByText('বরকত বাজেট')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'সংসার' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'আমার হিসাব 🔒' })).toBeInTheDocument()
   })
 })

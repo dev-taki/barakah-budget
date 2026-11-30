@@ -1,5 +1,7 @@
 {
-  "app": { "name": "Barakah Budget" },
+  "app": {
+    "name": "Barakah Budget"
+  },
   "common": {
     "loading": "Loading…",
     "cancel": "Never mind",
@@ -39,7 +41,10 @@
   },
   "household": {
     "title": "Household members",
-    "roles": { "partner": "Partner", "viewer": "Viewer" },
+    "roles": {
+      "partner": "Partner",
+      "viewer": "Viewer"
+    },
     "owner": "Owner",
     "you": "You",
     "inviteTitle": "Invite someone",
@@ -67,5 +72,52 @@
     "invalidInvite": "This link no longer works. It has expired or was already used. Ask the person who sent it for a new one.",
     "lastPartner": "You are the last partner and there are still viewers. Remove the viewers first, or invite another partner.",
     "notOwner": "Only the household owner can do that."
+  },
+  "status": {
+    "title": "This month's status",
+    "income": "Total income",
+    "plannedLeft": "Left after plan",
+    "spent": "Spent",
+    "availableNow": "Available now",
+    "saved": "Saved",
+    "behindGoal": "{{amount}} behind your saving goal"
+  },
+  "ledger": {
+    "household": "Household",
+    "personal": "My account 🔒",
+    "monthPrev": "Previous month",
+    "monthNext": "Next month",
+    "menu": "Menu",
+    "language": "Language",
+    "settings": "Household members",
+    "tabs": {
+      "plan": "Plan",
+      "expenses": "Expenses",
+      "savings": "Savings",
+      "income": "Income"
+    },
+    "comingSoon": "This page is coming soon.",
+    "viewerNote": "You can view this account but not change it.",
+    "loadFailed": "Could not load this month. Check your internet and try again, nothing is lost."
+  },
+  "income": {
+    "title": "This month's income",
+    "labelPlaceholder": "e.g. Salary",
+    "labelField": "Income name",
+    "amountField": "Amount",
+    "exact": "Exact",
+    "average": "Average",
+    "kindField": "Type",
+    "add": "Add income",
+    "save": "Save",
+    "delete": "Delete",
+    "empty": "No income added yet.",
+    "invalidAmount": "Enter a valid amount, like 5000.",
+    "needLabel": "Give this income a name.",
+    "savingGoal": "Saving goal",
+    "savingGoalHint": "How much do you want to save this month?",
+    "suggestion": "Suggestion: {{amount}}",
+    "saveGoal": "Set goal",
+    "saveFailed": "Could not save. Please try again."
   }
 }

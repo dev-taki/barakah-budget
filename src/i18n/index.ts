@@ -10,4 +10,11 @@ void i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
 })
 
+function syncDocument(lng: string) {
+  document.documentElement.lang = lng
+  document.title = i18n.t('app.name')
+}
+syncDocument(i18n.language)
+i18n.on('languageChanged', syncDocument)
+
 export default i18n

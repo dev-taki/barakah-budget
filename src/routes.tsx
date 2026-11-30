@@ -1,16 +1,25 @@
-import { useTranslation } from 'react-i18next'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import AuthGate from '@/features/auth/AuthGate'
 import SignIn from '@/features/auth/SignIn'
 import AcceptInvite from '@/features/household/AcceptInvite'
 import HouseholdSettings from '@/features/household/HouseholdSettings'
 import Onboarding from '@/features/household/Onboarding'
+import ComingSoon from '@/features/ledger/ComingSoon'
+import IncomeEditor from '@/features/ledger/IncomeEditor'
+import LedgerLayout from '@/features/ledger/LedgerLayout'
 
-// Task 8 replaces this with the household ledger screen.
-function LedgerPlaceholder() {
-  const { t } = useTranslation()
-  return <h1>{t('app.name')}</h1>
+function ledgerRoute(kind: 'household' | 'personal') {
+  return (
+    <Route path={`/ledger/${kind}`} element={<LedgerLayout kind={kind} />}>
+      <Route index element={<Navigate to="plan" replace />} />
+      <Route path="plan" element={<ComingSoon />} />
+      <Route path="expenses" element={<ComingSoon />} />
+      <Route path="savings" element={<ComingSoon />} />
+      <Route path="income" element={<IncomeEditor />} />
+    </Route>
+  )
 }
+
 
 export function AppRoutes() {
   return (
@@ -22,7 +31,8 @@ export function AppRoutes() {
       </Route>
       <Route element={<AuthGate requireHousehold />}>
         <Route path="/" element={<Navigate to="/ledger/household" replace />} />
-        <Route path="/ledger/household" element={<LedgerPlaceholder />} />
+        {ledgerRoute('household')}
+        {ledgerRoute('personal')}
         <Route path="/settings/household" element={<HouseholdSettings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
