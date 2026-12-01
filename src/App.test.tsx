@@ -49,7 +49,7 @@ describe('App', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    expect(screen.getByText('বরকত বাজেট')).toBeInTheDocument()
+    expect(screen.getByText('বারাকাহ বাজেট')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'সংসার' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'আমার হিসাব 🔒' })).toBeInTheDocument()
   })

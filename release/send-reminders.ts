@@ -29,7 +29,7 @@ type Message = { title: string; body: string }
 // The reminder never carries amounts or ledger content: only whether anything was added.
 const COPY: Record<Locale, { title: string; logged: string; empty: string }> = {
   bn: {
-    title: 'বরকত বাজেট',
+    title: 'বারাকাহ বাজেট',
     logged: 'আজ আর কিছু যোগ করার আছে?',
     empty: 'আজ এখনো কিছু যোগ করা হয়নি।',
   },

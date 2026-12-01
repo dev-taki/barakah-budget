@@ -12,8 +12,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'বরকত বাজেট',
-        short_name: 'বরকত',
+        name: 'বারাকাহ বাজেট',
+        short_name: 'বারাকাহ',
         description: 'Bangla-first household budgeting',
         lang: 'bn',
         dir: 'ltr',
