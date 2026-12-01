@@ -54,6 +54,10 @@ select vault.create_secret('আপনার-service_role-চাবি', 'service
 2. **Authentication → Providers → Google:** চালু করুন। Google Cloud Console-এ একটি OAuth client (Web) বানিয়ে Client ID ও Secret এখানে দিন, আর Google-এর "Authorized redirect URI"-তে Supabase-এর দেখানো callback (`https://আপনার-প্রকল্প-আইডি.supabase.co/auth/v1/callback`) বসান। ইমেইল সাইন-ইন আগে থেকেই চালু।
 3. **সতর্কতা:** Supabase-এর নিজস্ব ইমেইল পাঠানোর সীমা খুব কম (ঘণ্টায় কয়েকটি)। পরিবারের বাইরে ব্যবহার করলে ধাপ ৮-এর পর **Authentication → SMTP Settings**-এ Resend-এর SMTP বসান (host `smtp.resend.com`, port `465`, user `resend`, password আপনার Resend API key)।
 
+#### ঐচ্ছিক: ইমেইলের বদলে ফোন নম্বর দিয়ে সাইন-ইন
+
+ডিফল্টভাবে সাইন-ইন ফ্রি (ইমেইল লিংক + Google) — এর জন্য আলাদা কিছু করার দরকার নেই। চাইলে হোস্টের (Netlify/Vercel/Cloudflare) Environment variables-এ `VITE_AUTH_MODE=phone` বসিয়ে অ্যাপ **আবার ডিপ্লয়** করলে ইমেইলের বদলে ফোন নম্বর + SMS কোড দিয়ে সাইন-ইন করা যায় (Google তখনও থাকবে)। এর জন্য আপনার Supabase প্রকল্পের **Authentication → Providers → Phone**-এ একটা SMS/Verify provider (যেমন Twilio Verify, Supabase-এর ডকুমেন্টেশনে যেটা উদাহরণ হিসেবে আছে) বসাতে হবে — **এটা ঐচ্ছিক এবং প্রতিটা SMS-এর জন্য টাকা লাগে**। ফ্ল্যাগটা ফাঁকা রাখলে এখনকার মতোই ফ্রি থাকবে।
+
 ### ধাপ ৬: বিজ্ঞপ্তির চাবি বানান (ব্রাউজারেই)
 
 1. আপনার অ্যাপের ঠিকানায় `/setup` যোগ করে খুলুন (যেমন `https://আপনার-অ্যাপ.netlify.app/setup`)।
@@ -146,6 +150,10 @@ The app's own addresses (`/invite/…`, `/setup`) work on all three, because the
 1. **Authentication → URL Configuration:** set **Site URL** to your app address and add `<your app address>/**` to **Redirect URLs**. Without this, invite links and sign-in links do not work.
 2. **Authentication → Providers → Google:** enable it. Create a Web OAuth client in Google Cloud Console, paste its Client ID and Secret here, and add Supabase's callback (`https://YOUR-PROJECT-REF.supabase.co/auth/v1/callback`) as the authorized redirect URI. Email sign-in is on by default.
 3. **Warning:** Supabase's built-in email sender allows only a few messages an hour. For use beyond your own family, after step 8 set Resend as SMTP in **Authentication → SMTP Settings** (host `smtp.resend.com`, port `465`, user `resend`, password your Resend API key).
+
+#### Optional: sign in with phone number instead of email
+
+Sign-in is free by default (email link + Google) — no setup needed for that. If you'd rather use phone number + SMS code instead of email, on your host (Netlify/Vercel/Cloudflare) set the environment variable `VITE_AUTH_MODE` to `phone` and **deploy the app again** (Google sign-in still works). This needs an SMS/Verify provider (e.g. Twilio Verify, the example Supabase's own docs use) configured in your project's **Authentication → Providers → Phone** — **this is optional and costs money per SMS**. Leave the flag blank and it stays free, exactly as today.
 
 ### Step 6: Make the notification keys (in the browser)
 

@@ -21,7 +21,20 @@
     "google": "Continue with Google",
     "sendFailed": "Couldn't send the link. Check the email address and try again.",
     "signOut": "Sign out",
-    "signOutFailed": "Couldn't sign out. Check your internet and try again."
+    "signOutFailed": "Couldn't sign out. Check your internet and try again.",
+    "phoneLabel": "Phone number",
+    "phonePlaceholder": "01XXXXXXXXX",
+    "invalidPhone": "Enter a valid Bangladeshi mobile number (01XXXXXXXXX).",
+    "sendCode": "Send code",
+    "sendingCode": "Sending…",
+    "codeSent": "We sent a code to your number.",
+    "codeLabel": "Code",
+    "verify": "Verify",
+    "verifying": "Verifying…",
+    "verifyFailed": "That code didn't match. Try again.",
+    "sendCodeFailed": "Couldn't send the code. Check the number and try again.",
+    "resendCode": "Resend code",
+    "changeNumber": "Change number"
   },
   "onboarding": {
     "title": "Let's get started",
