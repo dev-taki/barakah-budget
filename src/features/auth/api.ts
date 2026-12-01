@@ -22,6 +22,16 @@ export async function signInWithGoogle(next: string): Promise<void> {
   if (error) throw error
 }
 
+export async function signInWithPhone(phone: string): Promise<void> {
+  const { error } = await supabase.auth.signInWithOtp({ phone })
+  if (error) throw error
+}
+
+export async function verifyPhoneOtp(phone: string, token: string): Promise<void> {
+  const { error } = await supabase.auth.verifyOtp({ phone, token, type: 'sms' })
+  if (error) throw error
+}
+
 /**
  * Signs out and drops every cached query, so the next account on this device never sees the
  * previous one's households or figures. A failure is thrown for the caller to show.
