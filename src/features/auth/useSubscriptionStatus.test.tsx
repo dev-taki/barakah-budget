@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { checkSubscribed } from './subscription'
@@ -27,5 +27,18 @@ describe('useSubscriptionStatus', () => {
     vi.mocked(checkSubscribed).mockRejectedValue(new Error('network'))
     const { result } = renderHook(() => useSubscriptionStatus(true), { wrapper })
     await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
+  it('reports isLoading, not a silent "not loading", while offline and the check is paused', () => {
+    onlineManager.setOnline(false)
+    try {
+      vi.mocked(checkSubscribed).mockResolvedValue(true)
+      const { result } = renderHook(() => useSubscriptionStatus(true), { wrapper })
+      expect(result.current.isLoading).toBe(true)
+      expect(result.current.isError).toBe(false)
+      expect(result.current.subscribed).toBeUndefined()
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 })

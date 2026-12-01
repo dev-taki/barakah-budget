@@ -55,7 +55,10 @@ export default function AuthGate({ requireHousehold = false }: { requireHousehol
     rememberPendingInvite(location.pathname)
     return <Navigate to={`/signin?next=${encodeURIComponent(next)}`} replace />
   }
-  if (required && subError) return <LoadFailed onRetry={subRefetch} />
+  // Only replace the screen on a failed check when there's no cached answer yet — a failed
+  // *background* refetch (session already known subscribed) must not bounce an active user
+  // off their current screen and lose what they were doing.
+  if (required && subError && subscribed === undefined) return <LoadFailed onRetry={subRefetch} />
   if (required && subscribed === false) return <SubscriptionPending />
   const pending = pendingInvite()
   if (pending && location.pathname !== pending) return <Navigate to={pending} replace />

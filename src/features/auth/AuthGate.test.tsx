@@ -179,6 +179,13 @@ describe('subscription gate', () => {
     expect(screen.getByText('ledger')).toBeInTheDocument()
   })
 
+  it('keeps the route showing when a background refetch fails but we already know the user is subscribed', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: true, isLoading: false, isError: true, refetch: vi.fn() })
+    setup('/ledger/household', true, { household, role: 'partner' })
+    expect(screen.getByText('ledger')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('shows loading while the subscription check is in flight', () => {
     vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: undefined, isLoading: true, isError: false, refetch: vi.fn() })
     setup('/ledger/household', true, { household, role: 'partner' })
