@@ -1,12 +1,20 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
+import type { ReactNode } from 'react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import AuthGate, { HomeRedirect } from './AuthGate'
 import { markOnboarded } from '@/features/household/selection'
+import { subscriptionRequired } from './subscription'
 import { useSession } from './useSession'
+import { useSubscriptionStatus } from './useSubscriptionStatus'
 import { useMyHousehold } from '@/features/household/api'
 
 vi.mock('./useSession', () => ({ useSession: vi.fn() }))
 vi.mock('@/features/household/api', () => ({ useMyHousehold: vi.fn() }))
+vi.mock('./subscription', () => ({ subscriptionRequired: vi.fn(() => false) }))
+vi.mock('./useSubscriptionStatus', () => ({
+  useSubscriptionStatus: vi.fn(() => ({ subscribed: true, isLoading: false, isError: false, refetch: vi.fn() })),
+}))
 
 const household = { id: 'h', name: 'n', ownerId: 'o', ledgerId: 'l' }
 const base: {
@@ -22,6 +30,10 @@ function Where() {
   return <p data-testid="where">{l.pathname + l.search}</p>
 }
 
+function withQueryClient(children: ReactNode) {
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>
+}
+
 function setup(path: string, session: boolean, mine: Partial<typeof base>) {
   vi.mocked(useSession).mockReturnValue({
     session: session ? ({ user: { id: 'u' } } as never) : null,
@@ -30,14 +42,16 @@ function setup(path: string, session: boolean, mine: Partial<typeof base>) {
   vi.mocked(useMyHousehold).mockReturnValue({ ...base, ...mine } as never)
   sessionStorage.clear()
   render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<AuthGate requireHousehold />}>
-          <Route path="/ledger/household" element={<p>ledger</p>} />
-        </Route>
-        <Route path="*" element={<Where />} />
-      </Routes>
-    </MemoryRouter>,
+    withQueryClient(
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AuthGate requireHousehold />}>
+            <Route path="/ledger/household" element={<p>ledger</p>} />
+          </Route>
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    ),
   )
 }
 
@@ -75,14 +89,16 @@ describe('AuthGate', () => {
     vi.mocked(useMyHousehold).mockReturnValue({ ...base, household, role: 'partner' } as never)
     sessionStorage.setItem('pending-invite-path', '/invite/tok')
     render(
-      <MemoryRouter initialEntries={['/ledger/household']}>
-        <Routes>
-          <Route element={<AuthGate requireHousehold />}>
-            <Route path="/ledger/household" element={<p>ledger</p>} />
-          </Route>
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </MemoryRouter>,
+      withQueryClient(
+        <MemoryRouter initialEntries={['/ledger/household']}>
+          <Routes>
+            <Route element={<AuthGate requireHousehold />}>
+              <Route path="/ledger/household" element={<p>ledger</p>} />
+            </Route>
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
     )
     expect(screen.getByTestId('where')).toHaveTextContent('/invite/tok')
   })
@@ -96,15 +112,17 @@ describe('without a household', () => {
     localStorage.clear()
     if (onboarded) markOnboarded('u')
     render(
-      <MemoryRouter initialEntries={['/']}>
-        <Routes>
-          <Route element={<AuthGate />}>
-            <Route path="/" element={<HomeRedirect />} />
-            <Route path="/ledger/personal" element={<p>personal ledger</p>} />
-          </Route>
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </MemoryRouter>,
+      withQueryClient(
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<AuthGate />}>
+              <Route path="/" element={<HomeRedirect />} />
+              <Route path="/ledger/personal" element={<p>personal ledger</p>} />
+            </Route>
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
     )
   }
 
@@ -129,15 +147,76 @@ describe('without a household', () => {
     vi.mocked(useMyHousehold).mockReturnValue({ ...base, memberships: [] } as never)
     sessionStorage.clear()
     render(
-      <MemoryRouter initialEntries={['/ledger/personal']}>
-        <Routes>
-          <Route element={<AuthGate />}>
-            <Route path="/ledger/personal" element={<p>personal ledger</p>} />
-          </Route>
-          <Route path="*" element={<Where />} />
-        </Routes>
-      </MemoryRouter>,
+      withQueryClient(
+        <MemoryRouter initialEntries={['/ledger/personal']}>
+          <Routes>
+            <Route element={<AuthGate />}>
+              <Route path="/ledger/personal" element={<p>personal ledger</p>} />
+            </Route>
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
     )
     expect(screen.getByText('personal ledger')).toBeInTheDocument()
+  })
+})
+
+describe('subscription gate', () => {
+  beforeEach(() => {
+    vi.mocked(subscriptionRequired).mockReturnValue(true)
+  })
+
+  it('shows the pending screen when required and not subscribed', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: false, isLoading: false, isError: false, refetch: vi.fn() })
+    setup('/ledger/household', true, { household, role: 'partner' })
+    expect(screen.getByText('পেমেন্ট প্রয়োজন')).toBeInTheDocument()
+  })
+
+  it('renders the route when required and subscribed', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: true, isLoading: false, isError: false, refetch: vi.fn() })
+    setup('/ledger/household', true, { household, role: 'partner' })
+    expect(screen.getByText('ledger')).toBeInTheDocument()
+  })
+
+  it('shows loading while the subscription check is in flight', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: undefined, isLoading: true, isError: false, refetch: vi.fn() })
+    setup('/ledger/household', true, { household, role: 'partner' })
+    expect(screen.getByRole('status')).toBeInTheDocument()
+  })
+
+  it('shows a retry state when the subscription check fails, not a false "not subscribed" or "subscribed"', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: undefined, isLoading: false, isError: true, refetch: vi.fn() })
+    setup('/ledger/household', true, { household, role: 'partner' })
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    expect(screen.queryByText('পেমেন্ট প্রয়োজন')).not.toBeInTheDocument()
+    expect(screen.queryByText('ledger')).not.toBeInTheDocument()
+  })
+
+  it('sends a signed-out visitor to /signin regardless of subscription status', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: false, isLoading: false, isError: false, refetch: vi.fn() })
+    setup('/ledger/household', false, {})
+    expect(screen.getByTestId('where')).toHaveTextContent('/signin')
+  })
+
+  it('also gates a route that needs no household, like the personal ledger', () => {
+    vi.mocked(useSubscriptionStatus).mockReturnValue({ subscribed: false, isLoading: false, isError: false, refetch: vi.fn() })
+    vi.mocked(useSession).mockReturnValue({ session: { user: { id: 'u' } } as never, loading: false })
+    vi.mocked(useMyHousehold).mockReturnValue({ ...base, memberships: [] } as never)
+    sessionStorage.clear()
+    render(
+      withQueryClient(
+        <MemoryRouter initialEntries={['/ledger/personal']}>
+          <Routes>
+            <Route element={<AuthGate />}>
+              <Route path="/ledger/personal" element={<p>personal ledger</p>} />
+            </Route>
+            <Route path="*" element={<Where />} />
+          </Routes>
+        </MemoryRouter>,
+      ),
+    )
+    expect(screen.getByText('পেমেন্ট প্রয়োজন')).toBeInTheDocument()
+    expect(screen.queryByText('personal ledger')).not.toBeInTheDocument()
   })
 })
