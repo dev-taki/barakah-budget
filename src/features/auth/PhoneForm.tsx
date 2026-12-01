@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { toAsciiDigits } from '@/domain/amount'
 import { signInWithPhone, verifyPhoneOtp } from './api'
 import { toE164Bangladesh } from './phone'
 
@@ -30,17 +31,30 @@ export default function PhoneForm({ next: _next }: { next: string }) {
     }
     setInvalidPhone(false)
     setE164(converted)
-    sendCode.mutate(converted, { onSuccess: () => setStep('code') })
+    sendCode.mutate(converted, {
+      onSuccess: () => {
+        verify.reset()
+        setStep('code')
+      },
+    })
+  }
+
+  function resend() {
+    sendCode.mutate(e164, { onSuccess: () => verify.reset() })
   }
 
   function submitCode(e: FormEvent) {
     e.preventDefault()
-    verify.mutate(code.trim())
+    verify.mutate(toAsciiDigits(code.trim()))
   }
 
   function changeNumber() {
     setStep('phone')
+    setPhone('')
     setCode('')
+    setInvalidPhone(false)
+    sendCode.reset()
+    verify.reset()
   }
 
   if (step === 'code') {
@@ -66,10 +80,15 @@ export default function PhoneForm({ next: _next }: { next: string }) {
             {t('auth.verifyFailed')}
           </p>
         )}
+        {sendCode.isError && (
+          <p role="alert" className="text-sm text-destructive">
+            {t('auth.sendCodeFailed')}
+          </p>
+        )}
         <Button type="submit" disabled={verify.isPending}>
           {verify.isPending ? t('auth.verifying') : t('auth.verify')}
         </Button>
-        <Button type="button" variant="outline" onClick={() => sendCode.mutate(e164)} disabled={sendCode.isPending}>
+        <Button type="button" variant="outline" onClick={resend} disabled={sendCode.isPending}>
           {t('auth.resendCode')}
         </Button>
         <Button type="button" variant="ghost" onClick={changeNumber}>

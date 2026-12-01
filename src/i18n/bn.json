@@ -24,7 +24,7 @@
     "signOutFailed": "সাইন আউট করা গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।",
     "phoneLabel": "ফোন নম্বর",
     "phonePlaceholder": "01XXXXXXXXX",
-    "invalidPhone": "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (০১XXXXXXXXX)।",
+    "invalidPhone": "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (01XXXXXXXXX)।",
     "sendCode": "কোড পাঠান",
     "sendingCode": "পাঠানো হচ্ছে…",
     "codeSent": "আপনার নম্বরে একটি কোড পাঠিয়েছি।",

@@ -8,7 +8,7 @@ const MAX_CENTS = 999999999999n; // numeric(12,2): 9,999,999,999.99
 // Plain digits, Western grouping (1,234,567) or South Asian lakh grouping (12,34,567).
 const NUMBER = /^(?:(\d+|\d{1,3}(?:,\d{3})+|\d{1,2}(?:,\d{2})+,\d{3})(?:\.(\d*))?|\.(\d+))$/;
 
-function toAsciiDigits(input: string): string {
+export function toAsciiDigits(input: string): string {
   return input.replace(/[\u09E6-\u09EF]/g, (ch) => String(ch.charCodeAt(0) - BANGLA_ZERO));
 }
 

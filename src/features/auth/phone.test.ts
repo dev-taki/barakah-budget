@@ -24,4 +24,8 @@ describe('toE164Bangladesh', () => {
   it('rejects a non-mobile prefix (3rd digit must be 3-9)', () => {
     expect(toE164Bangladesh('01212345678')).toBeNull()
   })
+
+  it('converts a number typed in Bangla digits', () => {
+    expect(toE164Bangladesh('০১৭১২৩৪৫৬৭৮')).toBe('+8801712345678')
+  })
 })

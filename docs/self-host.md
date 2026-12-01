@@ -56,7 +56,7 @@ select vault.create_secret('আপনার-service_role-চাবি', 'service
 
 #### ঐচ্ছিক: ইমেইলের বদলে ফোন নম্বর দিয়ে সাইন-ইন
 
-ডিফল্টভাবে সাইন-ইন ফ্রি (ইমেইল লিংক + Google) — এর জন্য আলাদা কিছু করার দরকার নেই। চাইলে `.env` এ `VITE_AUTH_MODE=phone` বসিয়ে ইমেইলের বদলে ফোন নম্বর + SMS কোড দিয়ে সাইন-ইন করা যায় (Google তখনও থাকবে)। এর জন্য আপনার Supabase প্রকল্পের **Authentication → Providers → Phone**-এ একটা SMS/Verify provider (যেমন Twilio Verify, Supabase-এর ডকুমেন্টেশনে যেটা উদাহরণ হিসেবে আছে) বসাতে হবে — **এটা ঐচ্ছিক এবং প্রতিটা SMS-এর জন্য টাকা লাগে**। ফ্ল্যাগটা ফাঁকা রাখলে এখনকার মতোই ফ্রি থাকবে।
+ডিফল্টভাবে সাইন-ইন ফ্রি (ইমেইল লিংক + Google) — এর জন্য আলাদা কিছু করার দরকার নেই। চাইলে হোস্টের (Netlify/Vercel/Cloudflare) Environment variables-এ `VITE_AUTH_MODE=phone` বসিয়ে অ্যাপ **আবার ডিপ্লয়** করলে ইমেইলের বদলে ফোন নম্বর + SMS কোড দিয়ে সাইন-ইন করা যায় (Google তখনও থাকবে)। এর জন্য আপনার Supabase প্রকল্পের **Authentication → Providers → Phone**-এ একটা SMS/Verify provider (যেমন Twilio Verify, Supabase-এর ডকুমেন্টেশনে যেটা উদাহরণ হিসেবে আছে) বসাতে হবে — **এটা ঐচ্ছিক এবং প্রতিটা SMS-এর জন্য টাকা লাগে**। ফ্ল্যাগটা ফাঁকা রাখলে এখনকার মতোই ফ্রি থাকবে।
 
 ### ধাপ ৬: বিজ্ঞপ্তির চাবি বানান (ব্রাউজারেই)
 
@@ -153,7 +153,7 @@ The app's own addresses (`/invite/…`, `/setup`) work on all three, because the
 
 #### Optional: sign in with phone number instead of email
 
-Sign-in is free by default (email link + Google) — no setup needed for that. If you'd rather use phone number + SMS code instead of email, set `VITE_AUTH_MODE=phone` in `.env` (Google sign-in still works). This needs an SMS/Verify provider (e.g. Twilio Verify, the example Supabase's own docs use) configured in your project's **Authentication → Providers → Phone** — **this is optional and costs money per SMS**. Leave the flag blank and it stays free, exactly as today.
+Sign-in is free by default (email link + Google) — no setup needed for that. If you'd rather use phone number + SMS code instead of email, on your host (Netlify/Vercel/Cloudflare) set the environment variable `VITE_AUTH_MODE` to `phone` and **deploy the app again** (Google sign-in still works). This needs an SMS/Verify provider (e.g. Twilio Verify, the example Supabase's own docs use) configured in your project's **Authentication → Providers → Phone** — **this is optional and costs money per SMS**. Leave the flag blank and it stays free, exactly as today.
 
 ### Step 6: Make the notification keys (in the browser)
 
