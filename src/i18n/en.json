@@ -36,6 +36,10 @@
     "resendCode": "Resend code",
     "changeNumber": "Change number"
   },
+  "subscription": {
+    "pendingTitle": "Payment needed",
+    "pendingMessage": "Your Cloud subscription isn't active, or has expired. Contact us to pay."
+  },
   "onboarding": {
     "title": "Let's get started",
     "subtitle": "First, let's set up the place where your household keeps its budget.",
