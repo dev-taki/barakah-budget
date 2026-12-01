@@ -4,7 +4,9 @@ import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { AppLogo } from '@/components/AppLogo'
 import { Button } from '@/components/ui/button'
 import { safeNext, signInWithGoogle } from './api'
+import { phoneAuthEnabled } from './authMode'
 import EmailForm from './EmailForm'
+import PhoneForm from './PhoneForm'
 import { useSession } from './useSession'
 
 export default function SignIn() {
@@ -24,7 +26,7 @@ export default function SignIn() {
         <p className="text-muted-foreground">{t('auth.subtitle')}</p>
       </header>
 
-      <EmailForm next={next} />
+      {phoneAuthEnabled() ? <PhoneForm next={next} /> : <EmailForm next={next} />}
 
       <div className="flex items-center gap-3 text-sm text-muted-foreground">
         <span className="h-px flex-1 bg-border" />
