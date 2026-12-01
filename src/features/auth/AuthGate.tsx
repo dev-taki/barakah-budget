@@ -5,7 +5,10 @@ import { Button } from '@/components/ui/button'
 import { useMyHousehold } from '@/features/household/api'
 import { markOnboarded, useOnboarded } from '@/features/household/selection'
 import { pendingInvite, rememberPendingInvite } from './pendingInvite'
+import { subscriptionRequired } from './subscription'
+import SubscriptionPending from './SubscriptionPending'
 import { useSession } from './useSession'
+import { useSubscriptionStatus } from './useSubscriptionStatus'
 
 function Loading() {
   const { t } = useTranslation()
@@ -37,14 +40,26 @@ export default function AuthGate({ requireHousehold = false }: { requireHousehol
   const location = useLocation()
   const { session, loading } = useSession()
   const { household, isLoading, isError, refetch } = useMyHousehold()
+  const required = subscriptionRequired()
+  const {
+    subscribed,
+    isLoading: subLoading,
+    isError: subError,
+    refetch: subRefetch,
+  } = useSubscriptionStatus(required && !!session)
 
-  if (loading || (session && requireHousehold && isLoading)) return <Loading />
+  if (loading || (session && requireHousehold && isLoading) || (session && required && subLoading)) return <Loading />
   if (!session) {
     const next = `${location.pathname}${location.search}`
     // Fallback if the auth redirect lands somewhere other than the invite link.
     rememberPendingInvite(location.pathname)
     return <Navigate to={`/signin?next=${encodeURIComponent(next)}`} replace />
   }
+  // Only replace the screen on a failed check when there's no cached answer yet — a failed
+  // *background* refetch (session already known subscribed) must not bounce an active user
+  // off their current screen and lose what they were doing.
+  if (required && subError && subscribed === undefined) return <LoadFailed onRetry={subRefetch} />
+  if (required && subscribed === false) return <SubscriptionPending />
   const pending = pendingInvite()
   if (pending && location.pathname !== pending) return <Navigate to={pending} replace />
   if (requireHousehold && isError) return <LoadFailed onRetry={refetch} />
